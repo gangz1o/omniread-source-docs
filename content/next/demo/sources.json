@@ -1,0 +1,266 @@
+[
+  {
+    "bookSourceName": "v2 演示 · management",
+    "bookSourceUrl": "http://127.0.0.1:8766/sources/management/",
+    "bookSourceVersion": "2.0.0",
+    "omniread": {
+      "version": 2,
+      "apiBaseUrl": "http://127.0.0.1:8766/v2/",
+      "mediaTypes": [
+        "novel"
+      ],
+      "providers": [
+        {
+          "id": "books-a",
+          "name": "示例小说与音频",
+          "mediaTypes": [
+            "novel"
+          ]
+        }
+      ],
+      "auth": {
+        "method": "password",
+        "loginPath": "login",
+        "sessionPath": "session"
+      },
+      "management": {
+        "title": "账号后台",
+        "webUrl": "http://127.0.0.1:8766/account/",
+        "accountPath": "account",
+        "webSession": "independent"
+      }
+    }
+  },
+  {
+    "bookSourceName": "v2 演示 · token",
+    "bookSourceUrl": "http://127.0.0.1:8766/sources/token/",
+    "bookSourceVersion": "2.0.0",
+    "omniread": {
+      "version": 2,
+      "apiBaseUrl": "http://127.0.0.1:8766/v2/",
+      "mediaTypes": [
+        "novel"
+      ],
+      "providers": [
+        {
+          "id": "books-a",
+          "name": "示例小说与音频",
+          "mediaTypes": [
+            "novel"
+          ]
+        }
+      ],
+      "auth": {
+        "method": "token",
+        "sessionPath": "session"
+      }
+    }
+  },
+  {
+    "bookSourceName": "v2 演示 · aggregate",
+    "bookSourceUrl": "http://127.0.0.1:8766/sources/aggregate/",
+    "bookSourceVersion": "2.0.0",
+    "omniread": {
+      "version": 2,
+      "apiBaseUrl": "http://127.0.0.1:8766/v2/",
+      "mediaTypes": [
+        "novel",
+        "comic",
+        "audiobook",
+        "video"
+      ],
+      "providers": [
+        {
+          "id": "books-a",
+          "name": "示例小说与音频",
+          "mediaTypes": [
+            "novel",
+            "audiobook"
+          ]
+        },
+        {
+          "id": "comics-b",
+          "name": "示例漫画",
+          "mediaTypes": [
+            "comic"
+          ]
+        },
+        {
+          "id": "video-c",
+          "name": "示例短剧",
+          "mediaTypes": [
+            "video"
+          ]
+        }
+      ],
+      "auth": {
+        "method": "token",
+        "sessionPath": "session"
+      },
+      "management": {
+        "title": "账号后台",
+        "webUrl": "http://127.0.0.1:8766/account/",
+        "accountPath": "account",
+        "webSession": "independent"
+      },
+      "community": {
+        "readOnly": true,
+        "media": {
+          "novel": {
+            "anchors": [
+              "book",
+              "chapter",
+              "paragraph"
+            ],
+            "presentations": [
+              "list",
+              "featured"
+            ]
+          },
+          "comic": {
+            "anchors": [
+              "book",
+              "chapter",
+              "comicPage"
+            ],
+            "presentations": [
+              "list",
+              "danmaku"
+            ]
+          },
+          "audiobook": {
+            "anchors": [
+              "book",
+              "chapter",
+              "audioTime"
+            ],
+            "presentations": [
+              "list"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "bookSourceName": "v2 演示 · novel-comments",
+    "bookSourceUrl": "http://127.0.0.1:8766/sources/novel-comments/",
+    "bookSourceVersion": "2.0.0",
+    "omniread": {
+      "version": 2,
+      "apiBaseUrl": "http://127.0.0.1:8766/v2/",
+      "mediaTypes": [
+        "novel"
+      ],
+      "providers": [
+        {
+          "id": "books-a",
+          "name": "示例小说与音频",
+          "mediaTypes": [
+            "novel"
+          ]
+        }
+      ],
+      "auth": {
+        "method": "token",
+        "sessionPath": "session"
+      },
+      "community": {
+        "readOnly": true,
+        "media": {
+          "novel": {
+            "anchors": [
+              "book",
+              "chapter",
+              "paragraph"
+            ],
+            "presentations": [
+              "list",
+              "featured"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "bookSourceName": "v2 演示 · comic-danmaku",
+    "bookSourceUrl": "http://127.0.0.1:8766/sources/comic-danmaku/",
+    "bookSourceVersion": "2.0.0",
+    "omniread": {
+      "version": 2,
+      "apiBaseUrl": "http://127.0.0.1:8766/v2/",
+      "mediaTypes": [
+        "comic"
+      ],
+      "providers": [
+        {
+          "id": "comics-b",
+          "name": "示例漫画",
+          "mediaTypes": [
+            "comic"
+          ]
+        }
+      ],
+      "auth": {
+        "method": "none"
+      },
+      "community": {
+        "readOnly": true,
+        "media": {
+          "comic": {
+            "anchors": [
+              "book",
+              "chapter",
+              "comicPage"
+            ],
+            "presentations": [
+              "list",
+              "danmaku"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "bookSourceName": "v2 演示 · audiobook-comments",
+    "bookSourceUrl": "http://127.0.0.1:8766/sources/audiobook-comments/",
+    "bookSourceVersion": "2.0.0",
+    "omniread": {
+      "version": 2,
+      "apiBaseUrl": "http://127.0.0.1:8766/v2/",
+      "mediaTypes": [
+        "audiobook"
+      ],
+      "providers": [
+        {
+          "id": "books-a",
+          "name": "示例小说与音频",
+          "mediaTypes": [
+            "audiobook"
+          ]
+        }
+      ],
+      "auth": {
+        "method": "token",
+        "sessionPath": "session"
+      },
+      "community": {
+        "readOnly": true,
+        "media": {
+          "audiobook": {
+            "anchors": [
+              "book",
+              "chapter",
+              "audioTime"
+            ],
+            "presentations": [
+              "list"
+            ]
+          }
+        }
+      }
+    }
+  }
+]

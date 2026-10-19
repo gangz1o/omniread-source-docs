@@ -1,0 +1,20 @@
+{
+  "ref": {
+    "providerId": "books-a",
+    "mediaType": "novel",
+    "bookId": "book-001"
+  },
+  "chapterId": "chapter-001",
+  "contentVersion": "novel-v1",
+  "mediaType": "novel",
+  "paragraphs": [
+    {
+      "id": "p-001",
+      "text": "清晨，读者推开图书馆的门。"
+    },
+    {
+      "id": "p-002",
+      "text": "桌上放着一本新书。"
+    }
+  ]
+}

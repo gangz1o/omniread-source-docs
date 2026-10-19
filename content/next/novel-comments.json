@@ -1,0 +1,42 @@
+{
+  "$schema": "./source.schema.json",
+  "bookSourceName": "小说段评、神评与本章说 v2 示例",
+  "bookSourceUrl": "https://library.example.invalid/sources/novel-comments/",
+  "bookSourceVersion": "2.0.0",
+  "omniread": {
+    "version": 2,
+    "apiBaseUrl": "https://library.example.invalid/v2/",
+    "mediaTypes": [
+      "novel"
+    ],
+    "providers": [
+      {
+        "id": "books-a",
+        "name": "示例小说与音频",
+        "mediaTypes": [
+          "novel"
+        ]
+      }
+    ],
+    "auth": {
+      "method": "token",
+      "sessionPath": "session"
+    },
+    "community": {
+      "readOnly": true,
+      "media": {
+        "novel": {
+          "anchors": [
+            "book",
+            "chapter",
+            "paragraph"
+          ],
+          "presentations": [
+            "list",
+            "featured"
+          ]
+        }
+      }
+    }
+  }
+}

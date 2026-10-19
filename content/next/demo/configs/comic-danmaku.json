@@ -1,0 +1,40 @@
+{
+  "bookSourceName": "v2 演示 · comic-danmaku",
+  "bookSourceUrl": "http://127.0.0.1:8766/sources/comic-danmaku/",
+  "bookSourceVersion": "2.0.0",
+  "omniread": {
+    "version": 2,
+    "apiBaseUrl": "http://127.0.0.1:8766/v2/",
+    "mediaTypes": [
+      "comic"
+    ],
+    "providers": [
+      {
+        "id": "comics-b",
+        "name": "示例漫画",
+        "mediaTypes": [
+          "comic"
+        ]
+      }
+    ],
+    "auth": {
+      "method": "none"
+    },
+    "community": {
+      "readOnly": true,
+      "media": {
+        "comic": {
+          "anchors": [
+            "book",
+            "chapter",
+            "comicPage"
+          ],
+          "presentations": [
+            "list",
+            "danmaku"
+          ]
+        }
+      }
+    }
+  }
+}

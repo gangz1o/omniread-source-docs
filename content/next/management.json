@@ -1,0 +1,33 @@
+{
+  "$schema": "./source.schema.json",
+  "bookSourceName": "账号后台 v2 示例",
+  "bookSourceUrl": "https://library.example.invalid/sources/management/",
+  "bookSourceVersion": "2.0.0",
+  "omniread": {
+    "version": 2,
+    "apiBaseUrl": "https://library.example.invalid/v2/",
+    "mediaTypes": [
+      "novel"
+    ],
+    "providers": [
+      {
+        "id": "books-a",
+        "name": "示例小说与音频",
+        "mediaTypes": [
+          "novel"
+        ]
+      }
+    ],
+    "auth": {
+      "method": "password",
+      "loginPath": "login",
+      "sessionPath": "session"
+    },
+    "management": {
+      "title": "账号后台",
+      "webUrl": "https://library.example.invalid/account/",
+      "accountPath": "account",
+      "webSession": "independent"
+    }
+  }
+}

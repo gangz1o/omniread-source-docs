@@ -1,0 +1,41 @@
+{
+  "bookSourceName": "v2 演示 · novel-comments",
+  "bookSourceUrl": "http://127.0.0.1:8766/sources/novel-comments/",
+  "bookSourceVersion": "2.0.0",
+  "omniread": {
+    "version": 2,
+    "apiBaseUrl": "http://127.0.0.1:8766/v2/",
+    "mediaTypes": [
+      "novel"
+    ],
+    "providers": [
+      {
+        "id": "books-a",
+        "name": "示例小说与音频",
+        "mediaTypes": [
+          "novel"
+        ]
+      }
+    ],
+    "auth": {
+      "method": "token",
+      "sessionPath": "session"
+    },
+    "community": {
+      "readOnly": true,
+      "media": {
+        "novel": {
+          "anchors": [
+            "book",
+            "chapter",
+            "paragraph"
+          ],
+          "presentations": [
+            "list",
+            "featured"
+          ]
+        }
+      }
+    }
+  }
+}

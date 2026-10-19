@@ -1,0 +1,87 @@
+{
+  "items": [
+    {
+      "id": "a-001",
+      "ref": {
+        "providerId": "books-a",
+        "mediaType": "audiobook",
+        "bookId": "book-001"
+      },
+      "anchor": {
+        "type": "book"
+      },
+      "author": {
+        "id": "reader-demo",
+        "name": "示例读者",
+        "avatarUrl": null
+      },
+      "body": {
+        "text": "整本书的演播很舒服。",
+        "attachments": []
+      },
+      "createdAt": "2026-10-19T02:00:00Z",
+      "likeCount": 3,
+      "replyCount": 0,
+      "isFeatured": false,
+      "replyToId": null,
+      "presentation": "list"
+    },
+    {
+      "id": "a-002",
+      "ref": {
+        "providerId": "books-a",
+        "mediaType": "audiobook",
+        "bookId": "book-001"
+      },
+      "anchor": {
+        "type": "chapter",
+        "chapterId": "chapter-001"
+      },
+      "author": {
+        "id": "reader-demo",
+        "name": "示例读者",
+        "avatarUrl": null
+      },
+      "body": {
+        "text": "这一集值得回听。",
+        "attachments": []
+      },
+      "createdAt": "2026-10-19T02:00:00Z",
+      "likeCount": 3,
+      "replyCount": 0,
+      "isFeatured": false,
+      "replyToId": null,
+      "presentation": "list"
+    },
+    {
+      "id": "a-003",
+      "ref": {
+        "providerId": "books-a",
+        "mediaType": "audiobook",
+        "bookId": "book-001"
+      },
+      "anchor": {
+        "type": "audioTime",
+        "chapterId": "chapter-001",
+        "contentVersion": "audiobook-v1",
+        "positionMs": 42500
+      },
+      "author": {
+        "id": "reader-demo",
+        "name": "示例读者",
+        "avatarUrl": null
+      },
+      "body": {
+        "text": "00:42.500 的语气很贴合角色。",
+        "attachments": []
+      },
+      "createdAt": "2026-10-19T02:00:00Z",
+      "likeCount": 3,
+      "replyCount": 0,
+      "isFeatured": false,
+      "replyToId": null,
+      "presentation": "list"
+    }
+  ],
+  "nextCursor": null
+}

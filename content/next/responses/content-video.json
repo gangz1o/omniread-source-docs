@@ -1,0 +1,14 @@
+{
+  "ref": {
+    "providerId": "video-c",
+    "mediaType": "video",
+    "bookId": "book-001"
+  },
+  "chapterId": "chapter-001",
+  "contentVersion": "video-v1",
+  "mediaType": "video",
+  "video": {
+    "url": "https://media.example.invalid/episode-001.mp4",
+    "durationMs": 120000
+  }
+}

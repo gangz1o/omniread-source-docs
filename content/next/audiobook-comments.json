@@ -1,0 +1,41 @@
+{
+  "$schema": "./source.schema.json",
+  "bookSourceName": "有声书评论 v2 示例",
+  "bookSourceUrl": "https://library.example.invalid/sources/audiobook-comments/",
+  "bookSourceVersion": "2.0.0",
+  "omniread": {
+    "version": 2,
+    "apiBaseUrl": "https://library.example.invalid/v2/",
+    "mediaTypes": [
+      "audiobook"
+    ],
+    "providers": [
+      {
+        "id": "books-a",
+        "name": "示例小说与音频",
+        "mediaTypes": [
+          "audiobook"
+        ]
+      }
+    ],
+    "auth": {
+      "method": "token",
+      "sessionPath": "session"
+    },
+    "community": {
+      "readOnly": true,
+      "media": {
+        "audiobook": {
+          "anchors": [
+            "book",
+            "chapter",
+            "audioTime"
+          ],
+          "presentations": [
+            "list"
+          ]
+        }
+      }
+    }
+  }
+}

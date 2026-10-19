@@ -1,0 +1,39 @@
+{
+  "ref": {
+    "providerId": "books-a",
+    "mediaType": "novel",
+    "bookId": "book-001"
+  },
+  "chapterId": "chapter-001",
+  "contentVersion": "novel-v1",
+  "items": [
+    {
+      "anchor": {
+        "type": "paragraph",
+        "chapterId": "chapter-001",
+        "contentVersion": "novel-v1",
+        "paragraphId": "p-001"
+      },
+      "count": 1,
+      "featuredCount": 1
+    },
+    {
+      "anchor": {
+        "type": "paragraph",
+        "chapterId": "chapter-001",
+        "contentVersion": "novel-v1",
+        "paragraphId": "p-002"
+      },
+      "count": 1,
+      "featuredCount": 0
+    },
+    {
+      "anchor": {
+        "type": "chapter",
+        "chapterId": "chapter-001"
+      },
+      "count": 1,
+      "featuredCount": 0
+    }
+  ]
+}

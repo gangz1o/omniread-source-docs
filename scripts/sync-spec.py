@@ -11,13 +11,16 @@ site = Path(__file__).resolve().parent.parent / 'content'
 app = args.ios_repository.resolve() / 'docs/book-source'
 if not app.is_dir():
     parser.error('Expected an iOS checkout containing docs/book-source')
-names = ['README.md', 'rules.md', 'authentication.md', 'media.md', 'server.md', 'validation.md', 'source.schema.json']
-names += [str(p.relative_to(site)) for folder in ['examples','demo'] for p in (site/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts and not p.name.startswith('.')]
+names = ['README.md', 'rules.md', 'authentication.md', 'comments.md', 'openapi-next.md', 'media.md', 'server.md', 'validation.md', 'source.schema.json']
+origin = app if args.direction == 'import' else site
+names += [str(p.relative_to(origin)) for folder in ['examples','demo','next'] for p in (origin/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts and not p.name.startswith('.')]
+if args.direction == 'check':
+    names = sorted(set(names) | {str(p.relative_to(app)) for p in (app/'next').rglob('*') if p.is_file() and '__pycache__' not in p.parts and not p.name.startswith('.')})
 different = []
 for name in names:
     local, remote = site/name, app/name
     if args.direction == 'check':
-        if not remote.exists() or local.read_bytes() != remote.read_bytes(): different.append(name)
+        if not local.exists() or not remote.exists() or local.read_bytes() != remote.read_bytes(): different.append(name)
     else:
         source, target = (remote,local) if args.direction == 'import' else (local,remote)
         target.parent.mkdir(parents=True, exist_ok=True)

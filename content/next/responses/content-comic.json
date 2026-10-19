@@ -1,0 +1,18 @@
+{
+  "ref": {
+    "providerId": "comics-b",
+    "mediaType": "comic",
+    "bookId": "book-001"
+  },
+  "chapterId": "chapter-001",
+  "contentVersion": "comic-v1",
+  "mediaType": "comic",
+  "pages": [
+    {
+      "id": "page-001",
+      "url": "https://media.example.invalid/page-001.jpg",
+      "width": 1200,
+      "height": 2400
+    }
+  ]
+}

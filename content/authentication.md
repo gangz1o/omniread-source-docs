@@ -2,6 +2,8 @@
 
 返回 [规范入口](README.md)。v1 有两条不同路径：新服务使用原生令牌登录；既有网站可使用网页登录。二者不能混在同一源中。
 
+直接粘贴 Token 与账号后台的新增契约见 [OPENAPI v2 扩展规范](openapi-next.md)。当前 `omnireadLogin.type` 仅接受 `password/apiKey`，不能填 `token`；大灰狼起点的专用密钥验证也不是通用 Bearer 接口。对应 v2 配置为 [token.json](next/token.json) 与 [management.json](next/management.json)。
+
 ## 1. 原生登录声明
 
 在普通规则书源顶层增加：

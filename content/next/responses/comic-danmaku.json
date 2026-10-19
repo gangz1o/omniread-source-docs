@@ -1,0 +1,67 @@
+{
+  "items": [
+    {
+      "id": "c-001",
+      "ref": {
+        "providerId": "comics-b",
+        "mediaType": "comic",
+        "bookId": "book-001"
+      },
+      "anchor": {
+        "type": "comicPage",
+        "chapterId": "chapter-001",
+        "contentVersion": "comic-v1",
+        "pageId": "page-001",
+        "x": 0.5,
+        "y": 0.25
+      },
+      "author": {
+        "id": "reader-demo",
+        "name": "示例读者",
+        "avatarUrl": null
+      },
+      "body": {
+        "text": "这里的表情太有趣了",
+        "attachments": []
+      },
+      "createdAt": "2026-10-19T02:00:00Z",
+      "likeCount": 3,
+      "replyCount": 0,
+      "isFeatured": false,
+      "replyToId": null,
+      "presentation": "danmaku",
+      "display": {
+        "mode": "scroll",
+        "durationMs": 6000
+      }
+    },
+    {
+      "id": "c-002",
+      "ref": {
+        "providerId": "comics-b",
+        "mediaType": "comic",
+        "bookId": "book-001"
+      },
+      "anchor": {
+        "type": "chapter",
+        "chapterId": "chapter-001"
+      },
+      "author": {
+        "id": "reader-demo",
+        "name": "示例读者",
+        "avatarUrl": null
+      },
+      "body": {
+        "text": "这一话的分镜很流畅。",
+        "attachments": []
+      },
+      "createdAt": "2026-10-19T02:00:00Z",
+      "likeCount": 3,
+      "replyCount": 0,
+      "isFeatured": false,
+      "replyToId": null,
+      "presentation": "list"
+    }
+  ],
+  "nextCursor": null
+}

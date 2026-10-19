@@ -1,0 +1,13 @@
+{
+  "subjectId": "reader-demo",
+  "displayName": "示例读者",
+  "membership": {
+    "name": "示例会员",
+    "expiresAt": "2030-01-01T00:00:00Z"
+  },
+  "quota": {
+    "remaining": 100,
+    "unit": "次",
+    "resetsAt": "2030-01-01T00:00:00Z"
+  }
+}

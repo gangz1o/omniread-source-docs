@@ -33,6 +33,8 @@ python3 scripts/sync-spec.py check /absolute/path/to/OmniRead
 
 新增页面须更新 `scripts/build.mjs` 的页面导航。规范文档中的 `.md` 链接自动转换为网站路由；网页端演示命令适配下载包目录。书源示例与 Schema 按原始字节复制，资料包打包允许列表中的公开内容。资料包不包含 Swift 校验器；Swift 命令需要 APP 源码和 macOS/Swift 环境。
 
+2026-10-19：增加 OPENAPI v2 扩展页、六份配置、响应及本地演示服务。当前 App 源码支持 v2，`next/demo/sources.json` 可在本机模拟器直接导入，需先启动配套服务。`next/*.json` 是自建 HTTPS 服务模板。同步包含 comments/openapi-next/next；公开文件显式列入 package-kits.py。网站通过发布分支的 GitHub Pages 流程同步文档和样例；App 二进制发行独立进行。
+
 ## 公网部署与更新
 
 使用 GitHub Pages 的免费公开仓库托管；不需要购买服务器或域名。

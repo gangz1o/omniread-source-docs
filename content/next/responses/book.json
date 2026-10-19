@@ -1,0 +1,9 @@
+{
+  "providerId": "books-a",
+  "mediaType": "novel",
+  "bookId": "book-001",
+  "title": "示例小说",
+  "author": "示例作者",
+  "intro": "用于核对正文和评论位置。",
+  "coverUrl": null
+}

@@ -1,0 +1,14 @@
+{
+  "ref": {
+    "providerId": "books-a",
+    "mediaType": "audiobook",
+    "bookId": "book-001"
+  },
+  "chapterId": "chapter-001",
+  "contentVersion": "audiobook-v1",
+  "mediaType": "audiobook",
+  "audio": {
+    "url": "https://media.example.invalid/episode-001.mp3",
+    "durationMs": 180000
+  }
+}

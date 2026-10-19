@@ -1,0 +1,38 @@
+{
+  "items": [
+    {
+      "providerId": "books-a",
+      "mediaType": "novel",
+      "bookId": "book-001",
+      "title": "示例novel",
+      "author": "示例作者",
+      "coverUrl": null
+    },
+    {
+      "providerId": "comics-b",
+      "mediaType": "comic",
+      "bookId": "book-001",
+      "title": "示例comic",
+      "author": "示例作者",
+      "coverUrl": null
+    },
+    {
+      "providerId": "books-a",
+      "mediaType": "audiobook",
+      "bookId": "book-001",
+      "title": "示例audiobook",
+      "author": "示例作者",
+      "coverUrl": null
+    },
+    {
+      "providerId": "video-c",
+      "mediaType": "video",
+      "bookId": "book-001",
+      "title": "示例video",
+      "author": "示例作者",
+      "coverUrl": null
+    }
+  ],
+  "nextCursor": null,
+  "partialErrors": []
+}
