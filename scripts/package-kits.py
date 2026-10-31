@@ -12,6 +12,8 @@ COMMON += [f'next/demo/configs/{name}.json' for name in ['management', 'token', 
 COMMON += [f'next/responses/{name}.json' for name in ['session', 'account', 'search', 'book', 'chapters', 'content-novel', 'content-comic', 'content-audiobook', 'content-video', 'novel-comments', 'comic-danmaku', 'audiobook-comments', 'summary', 'replies', 'error']]
 COMMON += [f'examples/{name}.json' for name in ['novel', 'comic', 'audio', 'video', 'account', 'key']]
 COMMON += ['demo/server.py', 'demo/responses.json', 'demo/test_server.py', 'demo/assets/README.md', 'demo/assets/demo.mp4']
+COMMON += ['public-demo.md']
+COMMON += ['public-demo/' + name for name in ['source.json', 'catalog-1.json', 'catalog-2.json', 'book.json', 'chapters.json', 'chapter-1.json', 'chapter-2.json', 'yun-jian-xiao-ji.txt']]
 NAS = ['nas.md'] + ['nas-webdav/' + name for name in NAS_FILES]
 
 

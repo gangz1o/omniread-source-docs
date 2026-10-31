@@ -1,0 +1,43 @@
+{
+  "bookSourceName": "云书阁 · 公开示例书库",
+  "bookSourceUrl": "https://gangz1o.github.io/omniread-source-docs/public-demo/",
+  "bookSourceType": 0,
+  "bookSourceVersion": "1.0.0",
+  "bookSourceGroup": "自建书库示例",
+  "bookSourceComment": "公开静态演示，仅含自写短篇《云间小记》，所有用户使用同一配置。无需书库账号；App 权益限制仍按正常版本执行。搜索仅列出固定示例目录，不按关键词过滤。说明：https://gangz1o.github.io/omniread-source-docs/public-demo.html",
+  "enabled": true,
+  "concurrentRate": "3/1000",
+  "header": "{\"Accept\":\"application/json\"}",
+  "searchUrl": "https://gangz1o.github.io/omniread-source-docs/public-demo/catalog-{{page}}.json?q={{key}}",
+  "exploreUrl": "原创示例::https://gangz1o.github.io/omniread-source-docs/public-demo/catalog-{{page}}.json",
+  "ruleSearch": {
+    "bookList": "$.books[*]",
+    "name": "$.title",
+    "author": "$.author",
+    "kind": "$.tags[*]",
+    "intro": "$.intro",
+    "bookUrl": "$.url",
+    "lastChapter": "$.lastChapter"
+  },
+  "ruleExplore": {
+    "bookList": "$.books[*]",
+    "name": "$.title",
+    "author": "$.author",
+    "bookUrl": "$.url"
+  },
+  "ruleBookInfo": {
+    "name": "$.title",
+    "author": "$.author",
+    "intro": "$.intro",
+    "tocUrl": "$.toc"
+  },
+  "ruleToc": {
+    "chapterList": "$.chapters[*]",
+    "chapterName": "$.title",
+    "chapterUrl": "$.url",
+    "nextTocUrl": "$.next"
+  },
+  "ruleContent": {
+    "content": "$.text"
+  }
+}

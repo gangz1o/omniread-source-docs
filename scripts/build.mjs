@@ -12,6 +12,7 @@ const pages = [
   ['server', 'server', '自建服务与联调', '运行示例服务，验证完整阅读流程。'],
   ['validation', 'validation', '校验与发布', '从结构检查到真实设备验收。'],
   ['nas', 'nas', 'NAS / WebDAV 接入', '把自己的 NAS 小说库接入云书阁。'],
+  ['public-demo', 'public-demo', '公开示例书库', '直接导入原创短篇，验证在线阅读与同内容 TXT 本地导入。'],
   ['downloads', null, '示例与下载', '完整书源、JSON Schema 和本地演示服务。'],
 ];
 const exampleNames = {novel:'小说', comic:'漫画', audio:'有声书', video:'短剧', account:'账号密码登录', key:'API 密钥登录'};
@@ -19,6 +20,7 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<'
 const slug = text => text.toLowerCase().replace(/<[^>]*>/g,'').replace(/[^\p{L}\p{N}\s-]/gu,'').trim().replace(/\s+/g,'-');
 mkdirSync('dist', {recursive:true});
 cpSync('assets', 'dist/assets', {recursive:true});
+cpSync('content/public-demo', 'dist/public-demo', {recursive:true});
 cpSync('content/examples', 'dist/examples', {recursive:true});
 cpSync('content/source.schema.json', 'dist/source.schema.json');
 cpSync('content/next', 'dist/next', {recursive:true});
@@ -42,7 +44,7 @@ for (let position=0; position<pages.length; position++) {
     return `<h${depth} id="${id}">${text}<a class="anchor" href="#${id}" aria-label="链接到此节">#</a></h${depth}>`;
   };
   renderer.link = function({href,title,tokens}) {
-    href = href.replace(/^README\.md/, 'index.html').replace(/^(rules|media|authentication|comments|openapi-next|server|validation|nas)\.md/, '$1.html');
+    href = href.replace(/^README\.md/, 'index.html').replace(/^(rules|media|authentication|comments|openapi-next|server|validation|nas|public-demo)\.md/, '$1.html');
     const download = /(?:\.json|\.zip)$/.test(href) ? ' download' : '';
     return `<a href="${escape(href)}"${download}${title?` title="${escape(title)}"`:''}>${this.parser.parseInline(tokens)}</a>`;
   };
@@ -59,7 +61,7 @@ for (let position=0; position<pages.length; position++) {
     if(route==='index') md=md.replace('```bash\nswift run', '以下命令在 APP 源码仓库根目录执行；仅使用资料包时，先参考「校验与发布」的 Schema 检查。\n\n```bash\nswift run');
     body=marked.parse(md,{renderer,gfm:true});
   } else {
-    body=`<p>以下六份 v1 配置可用于现有导入流程；替换占位域名并部署对应服务后联调。</p>
+    body=`<p><a href="public-demo.html">公开示例书库：无需部署即可导入原创短篇</a> · <a href="public-demo/source.json" download>下载可直接使用的书源配置</a></p><p>以下六份 v1 配置可用于现有导入流程；替换占位域名并部署对应服务后联调。</p>
     <div class="example-grid">${Object.entries(exampleNames).map(([key,label],i)=>`<a class="example" href="examples/${key}.json" download><span class="example-number">0${i+1}</span><strong>${label}</strong><code>${key}.json</code><span class="download-label">下载 JSON ↓</span></a>`).join('')}</div>
     <h2 id="next-examples">v2 参考配置</h2><p><a href="next/demo/sources.json" download>直接导入本机模拟器配置</a> · 启动资料包内 next/demo/server.py 后使用；公开演示 Token：<code>omniread-demo-token</code>。</p><p>当前源码支持导入，发行版以对应版本为准。模板域名需替换；本机演示配置可直接使用。覆盖后台、直接 Token、单源多媒介与跨媒介评论；配套响应随完整资料包提供。<a href="openapi-next.html">先阅读扩展规范与实现边界</a>。</p><ul>${[['management','后台管理'],['token','Token 登录'],['aggregate','聚合源'],['novel-comments','段评、神评、本章说'],['comic-danmaku','漫画弹幕'],['audiobook-comments','有声书评论']].map(([file,label])=>`<li><a href="next/${file}.json" download>${label}配置</a></li>`).join('')}</ul><p><a href="next/source.schema.json" download>v2 Schema</a>（与 v1 Schema 独立）</p>
     <h2 id="nas-kit">NAS / WebDAV 示例</h2><p>将自己的 WebDAV 小说目录转换为可登录的 TXT 书源，包含 Python 适配器、Docker 配置、JSON 模板及测试。</p><p><a href="nas.html">阅读接入指南</a> · <a href="nas-webdav/source.json" download>下载书源模板</a></p><p><a class="button" href="omniread-webdav-kit.zip" download>下载 NAS 专用示例包 ↓</a></p>

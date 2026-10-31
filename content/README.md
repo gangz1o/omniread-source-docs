@@ -23,6 +23,8 @@
 
 ## 2. 快速上手
 
+无需部署即可体验：[公开示例书库](public-demo.md)。导入公开配置后，可阅读原创示例短篇；下方六份配置仍是需要替换域名的开发模板。
+
 复制 [novel.json](examples/novel.json)，将 `https://demo.omniread.invalid` 替换为自己的服务地址，保持端点和返回字段与规则一致。这个域名是占位符，**没有在线演示服务**。需要本地跑通时按 [server.md](server.md) 启动配套服务。
 
 六个完整示例：

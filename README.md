@@ -51,3 +51,7 @@ python3 scripts/sync-spec.py check /absolute/path/to/OmniRead
 ## NAS 适配示例
 
 `content/nas.md` 和 `content/nas-webdav/` 是网站独立维护的 WebDAV → TXT 书源示例，不属于 APP 运行时代码。修改后运行 `python3 -m unittest discover -s content/nas-webdav`；CI 同样执行。`scripts/package-kits.py` 只从明确的公开文件列表打包，新增文件应显式评审后加入。实际 NAS 配置 `.env` 和 `secrets/` 永远不打包。核心规范同步脚本暂不包含这份独立服务示例。
+
+## 公开静态示例书库
+
+`content/public-demo.md` 与 `content/public-demo/` 提供公开原创小说示例、可直接导入的配置和同内容 TXT；构建复制到 `dist/public-demo/`。这是静态单书目录，搜索不按关键词过滤，第二页为空。修改后运行构建、链接检查及 `python3 scripts/check-public-demo.py`；发布后再使用 App 书源引擎验证公网读取链路。不得发布私人内容或凭据。

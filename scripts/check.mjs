@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -29,3 +30,5 @@ for (const folder of ['next', 'next/responses']) {
   }
 }
 console.log(`Checked ${pages.length} pages, ${links} local links/anchors, six v1 examples, v2 configurations/responses, NAS source and schemas.`);
+
+execFileSync('python3', ['scripts/check-public-demo.py'], {stdio:'inherit'});

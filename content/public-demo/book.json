@@ -1,0 +1,12 @@
+{
+  "title": "云间小记",
+  "author": "云书阁示例",
+  "tags": [
+    "原创示例",
+    "短篇"
+  ],
+  "intro": "为公开接入演示编写的两章短篇。任何用户均可通过同一配置阅读，也可下载同内容 TXT 后本地导入。",
+  "url": "https://gangz1o.github.io/omniread-source-docs/public-demo/book.json",
+  "toc": "https://gangz1o.github.io/omniread-source-docs/public-demo/chapters.json",
+  "lastChapter": "第二章 晴天"
+}
