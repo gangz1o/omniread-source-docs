@@ -9,7 +9,7 @@
 | 分组 | 路由 | 内容 |
 | --- | --- | --- |
 | **概览** | `index.html`、`ai-studio.html` | 双轨平台概览（Hero + 路线对照）、AI 写源提示词工作台 |
-| **Legado 兼容引擎** | `rules.html`、`media.html`、`authentication.html`、`comments.html` | 规则引擎与 JS 桥接全参考、多媒介（0–4）、动态 `loginUi` / 登录与段评 |
+| **自定义书源** | `rules.html`、`media.html`、`authentication.html`、`comments.html` | 规则引擎与 JS 桥接全参考、多媒介（0–4）、动态 `loginUi` / 登录与段评 |
 | **OpenAPI v2 协议** | `openapi-next.html`、`server.html` | OpenAPI v2 声明式固定 JSON 协议、自建服务与本地联调 |
 | **工具与部署** | `downloads.html`、`validation.html`、`nas.html`、`public-demo.html` | 交互式 JSON 浏览器 + 浏览器书源快速体检器 + 资料包下载、校验发布、NAS / WebDAV 接入、公开示例书库 |
 

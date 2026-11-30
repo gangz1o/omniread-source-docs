@@ -1,10 +1,10 @@
 # 登录与会话接入
 
-云书阁同时支持 **Legado 交互式登录体系**、**OpenAPI v1 原生令牌登录（`omnireadLogin`）** 与 **OpenAPI v2 声明式认证与账号后台（`auth` + `management`）**。书源作者可根据接入路线与后端形态选择最合适的一种；切勿在同一个书源中混用互斥的登录声明。
+云书阁同时支持 **自定义书源交互式登录体系**、**OpenAPI v1 原生令牌登录（`omnireadLogin`）** 与 **OpenAPI v2 声明式认证与账号后台（`auth` + `management`）**。书源作者可根据接入路线与后端形态选择最合适的一种；切勿在同一个书源中混用互斥的登录声明。
 
-## 1. Legado 交互式登录体系（路线 A）
+## 1. 自定义书源交互式登录体系（路线 A）
 
-云书阁的 Legado 引擎完整实现了原生交互表单（`loginUi`）、脚本登录（`loginUrl`）、每请求登录态检查（`loginCheckJs`）、纯网页登录、`variableComment` 源变量以及原生验证码弹窗。
+云书阁的自定义书源引擎完整实现了原生交互表单（`loginUi`）、脚本登录（`loginUrl`）、每请求登录态检查（`loginCheckJs`）、纯网页登录、`variableComment` 源变量以及原生验证码弹窗。
 
 ### 1.1 `loginUi` 动态原生表单
 
@@ -35,7 +35,7 @@
 - **`action`**：可以是 `http(s)` URL（在 App 内置浏览器打开），也可以是 JS 片段（注入 `loginUrl` 中的函数、当前表单 Java Map `result` 以及布尔值 `isLongClick`，动作超时上限 **90 秒**）。脚本内可调用 `java.upLoginData(map)` 更新表单、`java.reLoginView()` 刷新界面、`java.toast(s)` 反馈消息、`java.startBrowserAwait(...)` 弹出登录网页。
 - **`chars`**（别名 `options`）：字符串数组，用于 `select` 选项列表或 `toggle` 循环状态（`toggle` 为空时默认 `["chars", "is null"]`）。
 - **`default`**：默认初始值。
-- **`style`**（Sigma `FlexChildStyle`）：支持 `layout_flexGrow`、`layout_flexShrink`、`layout_flexBasisPercent`、`layout_wrapBefore`、`layout_justifySelf`、`layout_alignSelf`。其中 `button` 与 `toggle` 的 `layout_flexBasisPercent < 0.65` 时自动排布为多列横行（`>= 0.38` 为 2 列，`>= 0.26` 为 3 列，`< 0.26` 为 4 列），`layout_wrapBefore: true` 强制换行；`text`/`password`/`select`/`label` 以及无障碍大字号模式下自动整行堆叠。
+- **`style`**（Flex 弹性布局样式 `FlexChildStyle`）：支持 `layout_flexGrow`、`layout_flexShrink`、`layout_flexBasisPercent`、`layout_wrapBefore`、`layout_justifySelf`、`layout_alignSelf`。其中 `button` 与 `toggle` 的 `layout_flexBasisPercent < 0.65` 时自动排布为多列横行（`>= 0.38` 为 2 列，`>= 0.26` 为 3 列，`< 0.26` 为 4 列），`layout_wrapBefore: true` 强制换行；`text`/`password`/`select`/`label` 以及无障碍大字号模式下自动整行堆叠。
 
 表单离开页面时自动持久化未提交的输入；点击提交会调用 `loginUrl` 脚本中的 `login()`。所有 `loginInfo`、`loginHeader` 与 `sourceVariable` 均加密保存在设备 Keychain 中，导出书源时绝不包含这些凭据。
 
@@ -46,7 +46,7 @@
 
 ### 1.3 `loginCheckJs` 请求级登录检查
 
-`loginCheckJs` 会在每次 `LegadoWebBook` 请求（搜索、发现、详情、目录、正文）完成后自动执行：
+`loginCheckJs` 会在每次书源网络请求（搜索、发现、详情、目录、正文）完成后自动执行：
 
 - 注入 `result`（`StrResponse`，传输层异常时为合成 500 响应）与 `java`（当前 `AnalyzeUrl`）。
 - 若检测到会话过期或触发验证，可在脚本内重新登录或重发请求，并返回一个新的 `StrResponse` 替换原响应。
@@ -147,7 +147,7 @@ OpenAPI v2 在顶层 `omniread` 块内通过 `auth` 与可选 `management` 声�
 
 ## 4. 安全与凭据隔离对比
 
-| 安全维度 | Legado 交互登录 / 网页登录 | OpenAPI v1 `omnireadLogin` | OpenAPI v2 `auth` + `management` |
+| 安全维度 | 自定义书源交互登录 / 网页登录 | OpenAPI v1 `omnireadLogin` | OpenAPI v2 `auth` + `management` |
 | --- | --- | --- | --- |
 | TLS 证书策略 | 普通源允许 HTTP/HTTPS 及自签证书 | **强制校验可信 HTTPS**（无回环例外） | 生产**强制可信 HTTPS**；本地开发允许 `localhost` / `127.0.0.1` / `::1` HTTP |
 | 凭据发送范围 | `loginHeader` 仅发送到同可注册域名；媒体资源剥离 `Cookie`/`Authorization` | 仅同源 HTTPS API，不跟随重定向，不转发给 CDN 或脚本 | 仅同源 API，不跟随重定向，不注入 `management` 网页或 CDN |

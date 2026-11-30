@@ -17,8 +17,12 @@
 
   const copyText = async (text) => {
     if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return;
+      try {
+        await navigator.clipboard.writeText(text);
+        return;
+      } catch {
+        // Fallback to hidden textarea when Clipboard API permission is denied
+      }
     }
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -30,19 +34,13 @@
     ta.remove();
   };
 
-  // 1. Theme Switcher (light / dark / system) + favicon sync
-  const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
-  const themeButtons = [...document.querySelectorAll('.theme-btn')];
-  const faviconEl = document.getElementById('site-favicon');
-
-  const syncFavicon = (mode) => {
-    if (!faviconEl) return;
-    const isDark = mode === 'dark' || (mode === 'system' && mediaDark.matches);
-    const prefix = faviconEl.getAttribute('href')?.startsWith('./') ? './' : '';
-    faviconEl.setAttribute(
-      'href',
-      `${prefix}assets/${isDark ? 'app-icon-default-dark.png' : 'app-icon-default.png'}`
-    );
+  // 1. Single-Icon Theme Cycle Button (system -> dark -> light -> system)
+  const themeToggleBtn = document.getElementById('theme-toggle');
+  const THEME_CYCLE = ['system', 'dark', 'light'];
+  const THEME_LABELS = {
+    system: '外观：跟随系统（点击切换深色）',
+    dark: '外观：深色模式（点击切换浅色）',
+    light: '外观：浅色模式（点击切换跟随系统）',
   };
 
   const applyTheme = (mode, persist) => {
@@ -60,10 +58,14 @@
         // ignore storage errors
       }
     }
-    themeButtons.forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.themeValue === valid));
-    });
-    syncFavicon(valid);
+    if (themeToggleBtn) {
+      themeToggleBtn.dataset.themeMode = valid;
+      themeToggleBtn.setAttribute('aria-label', THEME_LABELS[valid]);
+      themeToggleBtn.setAttribute('title', THEME_LABELS[valid]);
+      themeToggleBtn.querySelectorAll('[data-theme-icon]').forEach((iconEl) => {
+        iconEl.hidden = iconEl.dataset.themeIcon !== valid;
+      });
+    }
   };
 
   let initialTheme = 'system';
@@ -75,11 +77,11 @@
   }
   applyTheme(initialTheme, false);
 
-  themeButtons.forEach((btn) => {
-    btn.addEventListener('click', () => applyTheme(btn.dataset.themeValue || 'system', true));
-  });
-  mediaDark.addEventListener('change', () => {
-    if (!document.documentElement.dataset.theme) syncFavicon('system');
+  themeToggleBtn?.addEventListener('click', () => {
+    const current = themeToggleBtn.dataset.themeMode || 'system';
+    const next = THEME_CYCLE[(THEME_CYCLE.indexOf(current) + 1) % THEME_CYCLE.length];
+    applyTheme(next, true);
+    announce(THEME_LABELS[next]);
   });
 
   // 2. Mobile Navigation Drawer
@@ -103,20 +105,28 @@
     link.addEventListener('click', () => setDrawerOpen(false));
   });
 
-  // 3. Copy Buttons (code blocks + prompt cards)
+  // 3. Copy Buttons (code blocks + prompt cards + hero code preview)
+  const CHECK_SVG =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
   const bindCopyButton = (button, getText, defaultLabel, copiedLabel, statusMsg) => {
+    const originalHtml = button.innerHTML;
+    let resetTimer = null;
     button.addEventListener('click', async () => {
+      if (resetTimer) window.clearTimeout(resetTimer);
       try {
         await copyText(getText());
-        button.textContent = copiedLabel;
+        button.classList.add('is-copied');
+        button.innerHTML = `${CHECK_SVG}<span>${escapeHtml(copiedLabel)}</span>`;
         announce(statusMsg);
       } catch {
         button.textContent = '请手动复制';
         announce('复制失败，请手动选中复制');
       }
-      window.setTimeout(() => {
-        button.textContent = defaultLabel;
-      }, 2000);
+      resetTimer = window.setTimeout(() => {
+        button.classList.remove('is-copied');
+        button.innerHTML = originalHtml || escapeHtml(defaultLabel);
+      }, 1800);
     });
   };
 
@@ -132,9 +142,54 @@
     const btn = card.querySelector('.prompt-copy-btn');
     const codeEl = card.querySelector('pre code');
     if (btn && codeEl) {
-      bindCopyButton(btn, () => codeEl.textContent || '', '一键复制提示词', '已复制提示词 ✓', '提示词已复制');
+      bindCopyButton(btn, () => codeEl.textContent || '', '复制提示词', '已复制', '提示词已复制');
     }
+    const toggleBtn = card.querySelector('[data-prompt-toggle]');
+    toggleBtn?.addEventListener('click', () => {
+      const collapsed = card.classList.toggle('is-collapsed');
+      toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      const labelEl = toggleBtn.querySelector('span');
+      if (labelEl) labelEl.textContent = collapsed ? '展开全部' : '收起';
+    });
   });
+
+  // 3B. Landing Hero Live Code Preview Tabs
+  const heroPreview = document.getElementById('hero-preview');
+  if (heroPreview) {
+    const tabs = [...heroPreview.querySelectorAll('[data-hero-tab]')];
+    const panels = [...heroPreview.querySelectorAll('[data-hero-panel]')];
+    const heroCopyBtn = document.getElementById('hero-code-copy');
+
+    const activateHeroTab = (id) => {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.heroTab === id;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+      });
+      panels.forEach((panel) => {
+        const active = panel.dataset.heroPanel === id;
+        panel.classList.toggle('is-active', active);
+        panel.hidden = !active;
+      });
+    };
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => activateHeroTab(tab.dataset.heroTab));
+    });
+
+    if (heroCopyBtn) {
+      bindCopyButton(
+        heroCopyBtn,
+        () => {
+          const activePanel = panels.find((p) => !p.hidden);
+          return activePanel?.querySelector('code')?.textContent || '';
+        },
+        '复制',
+        '已复制',
+        '示例代码已复制'
+      );
+    }
+  }
 
   // 4. Right-Hand TOC Scroll-Spy (H2 + H3)
   const tocLinks = [...document.querySelectorAll('.toc-link[data-toc-id]')];
@@ -214,7 +269,7 @@
 
     let matches;
     if (tokens.length === 0) {
-      matches = searchData.filter((entry) => entry.depth === 1).slice(0, 11);
+      matches = searchData.filter((entry) => entry.depth === 1).slice(0, 12);
     } else {
       matches = searchData
         .map((entry) => {
@@ -483,10 +538,9 @@
       }
 
       const isV2 = Object.prototype.hasOwnProperty.call(item, 'omniread');
-      modes.push(isV2 ? 'OpenAPI v2' : 'Legado 兼容书源');
+      modes.push(isV2 ? 'OpenAPI v2' : '自定义书源');
 
       if (isV2) {
-        // OpenAPI v2 strict checks
         const extraTop = Object.keys(item).filter((k) => !V2_ALLOWED_TOP_KEYS.has(k));
         if (extraTop.length > 0) {
           add(
@@ -581,7 +635,6 @@
             }
           }
 
-          // Auth check
           const auth = api.auth;
           if (!auth || typeof auth !== 'object') {
             add('error', `${prefix}缺少 omniread.auth`, '请声明 auth.method（none / password / apiKey / token）。');
@@ -618,7 +671,6 @@
           }
         }
       } else {
-        // Legado / v1 checks
         const typeVal = item.bookSourceType === undefined ? 0 : Number(item.bookSourceType);
         if (!Number.isInteger(typeVal) || typeVal < 0 || typeVal > 4) {
           add('error', `${prefix}bookSourceType 超出范围`, `当前值 ${JSON.stringify(item.bookSourceType)}，仅支持 0(小说) / 1(有声) / 2(漫画) / 3(文件下载) / 4(短剧视频)。`);
@@ -641,7 +693,7 @@
         }
 
         if (item.header !== undefined && typeof item.header !== 'string') {
-          add('warn', `${prefix}header 字段应为 JSON 字符串`, 'Legado 规范中 header 是字符串（JSON 文本或 @js: 脚本），非原生对象。');
+          add('warn', `${prefix}header 字段应为 JSON 字符串`, '自定义书源规范中 header 是字符串（JSON 文本或 @js: 脚本），非原生对象。');
         }
 
         if (typeof item.concurrentRate === 'string' && item.concurrentRate.trim()) {
@@ -650,7 +702,6 @@
           }
         }
 
-        // omnireadLogin checks
         if (item.omnireadLogin !== undefined) {
           const legacyLoginKeys = ['loginUrl', 'loginUi', 'loginCheckJs'].filter((k) => {
             const v = item[k];
@@ -659,8 +710,8 @@
           if (legacyLoginKeys.length > 0) {
             add(
               'error',
-              `${prefix}omnireadLogin 与 Legado 登录字段混用`,
-              `检测到同时声明了 ${legacyLoginKeys.join(', ')}。v1 原生登录与 Legado 登录必须二选一，不可混用。`
+              `${prefix}omnireadLogin 与脚本登录字段混用`,
+              `检测到同时声明了 ${legacyLoginKeys.join(', ')}。v1 原生登录与脚本登录必须二选一，不可混用。`
             );
           }
           const ol = item.omnireadLogin;
@@ -699,17 +750,27 @@
         }
       }
 
-      // Common AI / author pitfall scan across serialized source
       const serialized = JSON.stringify(item);
 
-      if (/legado:\/\//i.test(serialized)) {
-        add('error', `${prefix}检测到 legado:// 自定义协议`, '云书阁未注册 legado:// Scheme，所有跳转与资源链接必须使用 http:// 或 https://。');
+      const customSchemes = [
+        ...new Set(
+          (serialized.match(/\b([a-z][a-z0-9+.-]*):\/\//gi) || [])
+            .map((m) => m.toLowerCase())
+            .filter((s) => s !== 'http://' && s !== 'https://' && s !== 'data:')
+        ),
+      ];
+      if (customSchemes.length > 0) {
+        add(
+          'error',
+          `${prefix}检测到非 http/https 自定义 Scheme（${customSchemes.join(', ')}）`,
+          '云书阁仅允许标准 http:// 与 https:// 网页链接，不支持自定义协议 Scheme。'
+        );
       }
       if (/java\.aesEncodeToString\b/.test(serialized)) {
         add(
           'warn',
           `${prefix}检测到 java.aesEncodeToString（历史兼容陷阱）`,
-          '为兼容原版 Legado 行为，java.aesEncodeToString 实际执行的是解密而非加密！加密请改用 java.createSymmetricCrypto(...).encryptBase64(...)。'
+          '受历史接口约定影响，java.aesEncodeToString 实际执行的是解密而非加密！加密请改用 java.createSymmetricCrypto(...).encryptBase64(...)。'
         );
       }
 
@@ -789,7 +850,7 @@
       bookSourceName: '示例问题书源（用于演示体检器）',
       bookSourceUrl: 'http://demo.omniread.invalid',
       bookSourceType: 3,
-      loginUrl: 'legado://login',
+      loginUrl: 'myapp://login',
       omnireadLogin: {
         version: 1,
         type: 'token',
@@ -838,6 +899,7 @@
     const pillsEl = document.getElementById('inspector-pills');
     const titleEl = document.getElementById('inspector-title');
     const pathEl = document.getElementById('inspector-path');
+    const filenameEl = document.getElementById('inspector-filename');
     const summaryEl = document.getElementById('inspector-summary');
     const sizeEl = document.getElementById('inspector-size');
     const codeEl = document.getElementById('inspector-code');
@@ -852,6 +914,7 @@
       currentItem = item;
       if (titleEl) titleEl.textContent = item.label;
       if (pathEl) pathEl.textContent = item.path;
+      if (filenameEl) filenameEl.textContent = item.path;
       if (summaryEl) summaryEl.textContent = item.summary;
       if (sizeEl) sizeEl.textContent = `${(item.bytes / 1024).toFixed(1)} KB`;
       if (codeEl) codeEl.innerHTML = item.highlighted;
@@ -891,7 +954,6 @@
       tab.addEventListener('click', () => selectCategory(tab.dataset.cat));
     });
 
-    // Wire initial pills rendered at build time
     pillsEl?.querySelectorAll('.pill-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = currentCat.items.find((i) => i.key === btn.dataset.key);
@@ -900,7 +962,7 @@
     });
 
     if (copyBtn) {
-      bindCopyButton(copyBtn, () => currentItem?.raw || '', '复制 JSON', '已复制 JSON ✓', 'JSON 已复制');
+      bindCopyButton(copyBtn, () => currentItem?.raw || '', '复制 JSON', '已复制 JSON', 'JSON 已复制');
     }
 
     lintBtn?.addEventListener('click', () => {

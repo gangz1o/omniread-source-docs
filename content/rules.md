@@ -1,12 +1,12 @@
-# Legado 兼容引擎全参考
+# 自定义书源引擎全参考
 
-云书阁内置完整的 **Legado 3.x / Sigma 兼容书源引擎**，覆盖规则解析、全链路 `AnalyzeUrl` 请求选项、JavaScriptCore 脚本运行时（含 `CryptoJS`、`Packages.*`、加解密、压缩包与 `QueryTTF` 字体反爬）、交互式登录与发现筛选控件以及资源安全沙箱。本页记录引擎实际支持的全量能力与明确边界，供书源作者与 AI 写源时直接查阅。
+云书阁内置完整的 **自定义书源引擎**，覆盖规则解析、全链路 `AnalyzeUrl` 请求选项、JavaScriptCore 脚本运行时（含 `CryptoJS`、`Packages.*`、加解密、压缩包与 `QueryTTF` 字体反爬）、交互式登录与动态发现筛选控件以及资源安全沙箱。本页记录引擎实际支持的全量能力与明确边界，供书源作者与 AI 写源时直接查阅。
 
 > 如果你希望使用无脚本的固定 JSON 路由实现多媒介聚合、账号后台与跨媒介评论，请查看 [OpenAPI v2 完整规范](openapi-next.md)。
 
 ## 1. 书源顶层字段
 
-引擎在解析社区书源 JSON 时提供宽松容错：布尔字段接受 `true`/`false`/`"true"`/`"false"`/`1`/`0`；整数字段接受数字或数字字符串；规则对象（`ruleSearch`、`ruleExplore`、`ruleBookInfo`、`ruleToc`、`ruleContent`、`ruleReview`）既可为 JSON 对象，也可为 JSON 编码的字符串。
+引擎在解析自定义书源 JSON 时提供宽松容错：布尔字段接受 `true`/`false`/`"true"`/`"false"`/`1`/`0`；整数字段接受数字或数字字符串；规则对象（`ruleSearch`、`ruleExplore`、`ruleBookInfo`、`ruleToc`、`ruleContent`、`ruleReview`）既可为 JSON 对象，也可为 JSON 编码的字符串。
 
 **无损导出**：除下列已建模字段外，所有未建模的顶层键与规则对象键都会原样保留并在导出时还原，便于在编辑器与 App 间往返迭代。
 
@@ -29,16 +29,16 @@
 | `jsLib` | `string` | 内联 JavaScript，或映射绝对 `http(s)` 脚本 URL 的 JSON 对象字符串（自动下载并按 `jsLib_<md5(url)>` 缓存，可通过 `source.refreshJSLib()` 刷新）；上限 **2 MiB** |
 | `loginUrl` | `string` | 绝对 `http(s)` 网页登录地址，或定义 `function login() { ... }` 及按钮辅助函数的 JS 脚本；详见 [登录与会话接入](authentication.md) |
 | `loginUi` | `string` | `RowUi` 控件 JSON 数组字符串，或返回该数组的 `@js:` / `<js>` 脚本；支持 `text`/`password`/`button`/`toggle`/`select`/`label` 与 `FlexChildStyle` |
-| `loginCheckJs` | `string` | 每次 `LegadoWebBook` 请求后执行（`result` 为 `StrResponse`，传输失败时为合成 500 响应）；返回新的 `StrResponse` 可替换原响应 |
+| `loginCheckJs` | `string` | 每次书源网络请求后执行（`result` 为 `StrResponse`，传输失败时为合成 500 响应）；返回新的 `StrResponse` 可替换原响应 |
 | `coverDecodeJs` | `string` | 封面二进制解密脚本（`result` 为有符号 `byte[]`，`src` 为图片 URL，`book` 为当前书籍）；须返回非空字节数组且 ≤ **40 MiB** |
-| `exploreUrl` | `string` | 静态 `标题::URL`（按 `\n` 或 `&&` 分隔）、`ExploreKind` JSON 数组字符串，或返回二者的脚本；支持 Sigma 交互筛选控件 |
+| `exploreUrl` | `string` | 静态 `标题::URL`（按 `\n` 或 `&&` 分隔）、`ExploreKind` JSON 数组字符串，或返回二者的脚本；支持动态交互筛选控件 |
 | `exploreScreen` | `string` | 扩展筛选元数据，无损保留并暴露于 `source.exploreScreen` |
 | `searchUrl` | `string` | 搜索请求模板，支持 `{{key}}`、`{{page}}`、`<p1,p2>`、`@js:`/`<js>` 与 `,{options}` |
 | `lastUpdateTime` / `respondTime` / `weight` | `integer` | 书源元数据（`respondTime` 默认 `180000`），暴露于 `source.*` |
-| `eventListener` | `boolean`（默认 `false`） | 开启 Sigma `SourceCallBack` 事件回调（触发 `ruleContent.callBackJs`） |
+| `eventListener` | `boolean`（默认 `false`） | 开启阅读事件回调（触发 `ruleContent.callBackJs`） |
 | `customButton` | `boolean`（默认 `false`） | 保留标志，暴露于 `source.customButton` |
 | `charset` | `string` | 响应字符集提示（如 `utf-8`、`gbk`、`gb18030`、`big5`） |
-| `ruleReview` | `object` 或 JSON `string` | LegadoTeam 原生段评/章评规则；详见 [评论与段评兼容](comments.md) |
+| `ruleReview` | `object` 或 JSON `string` | 标准 `ruleReview` 评论规则（段评/章评）；详见 [评论与段评兼容](comments.md) |
 | `omnireadLogin` / `omnireadMediaType` | `object` / `string` | 云书阁 v1 扩展声明；分别见 [登录与会话接入](authentication.md) 与 [多媒介内容格式](media.md) |
 
 ## 2. 规则对象字段
@@ -69,7 +69,7 @@
 | `chapterList` | 目录列表规则（前缀 `-` 可将倒序目录反转为正序） |
 | `chapterName` / `chapterUrl` | 单章标题与链接 |
 | `formatJs` | 逐章在共享作用域中执行格式化（内置持久化计数器 `gInt = 0`，注入 `index`（从 1 开始）、`chapter`、`title`） |
-| `isVolume` | 布尔/真值规则；命中后生成不可点击的卷标题（`legado-volume://...`，自动排除在阅读、编号和下载之外） |
+| `isVolume` | 布尔/真值规则；命中后生成不可点击的卷分隔标题（自动排除在阅读、编号和下载之外） |
 | `isVip` / `isPay` | VIP 与付费章节状态标记 |
 | `updateTime` | 章节更新时间/附加信息（自动拆分为 `wordCount` 与 `tag`） |
 | `nextTocUrl` | 目录分页规则：返回单个 URL 时顺序翻页最多 **100** 页（带已访问去重）；返回多行/数组 URL 时按并发度 **8** 并行拉取 |
@@ -88,7 +88,7 @@
 | `imageStyle` | 图片样式元信息，脚本可通过 `book.getImageStyle()` 读取并无损导出 |
 | `imageDecode` | 漫画图片或小说插图的二进制解密脚本（输入 `result` 字节数组、`src`、`book`，上限 **40 MiB**） |
 | `payAction` | 章节购买动作（URL 或 JS），仅在用户手动确认「购买本章」后执行，绝不静默扣费 |
-| `callBackJs` | Sigma 事件回调脚本，需在顶层开启 `eventListener: true` |
+| `callBackJs` | 阅读事件回调脚本，需在顶层开启 `eventListener: true` |
 
 ## 3. 规则语法全集
 
@@ -105,7 +105,7 @@
 | `@@...` | **显式 JSoup Default 模式** | 剥离 `@@` 后强制使用 JSoup Default 语法（适合内容为 JSON 或规则以 `/` 开头时） |
 | `@XPath:...` 或以 `/` 开头 | **XPath 模式** | 由 `libxml2` 执行，并内置 JsoupXpath 扩展 |
 | `@Json:...`、`$.`、`$[`，或内容自动识别为 JSON | **JSONPath 模式** | 完整 Jayway JSONPath 语义 |
-| 其他情况 | **JSoup Default 模式** | 阅读经典链式选择器 |
+| 其他情况 | **JSoup Default 模式** | 经典链式选择器 |
 
 ### 3.2 JSoup Default 与 CSS 语法
 
@@ -162,7 +162,7 @@
 
 ## 4. `AnalyzeUrl` 请求模板与选项 JSON
 
-`LegadoAnalyzeUrl` 统一作用于**搜索、发现、详情、目录、`nextTocUrl`、正文、`nextContentUrl`、`java.ajax`、`java.connect`、`ruleReview` 以及图片/下载请求**，不再局限于搜索页。
+URL 请求引擎（`AnalyzeUrl`）统一作用于**搜索、发现、详情、目录、`nextTocUrl`、正文、`nextContentUrl`、`java.ajax`、`java.connect`、`ruleReview` 以及图片/下载请求**，不再局限于搜索页。
 
 ### 4.1 模板求值顺序
 
@@ -223,7 +223,7 @@
 
 - `java.ajax(urlOrArray, callTimeoutMs?)` → 响应文本（非取消类传输错误返回错误描述字符串）
 - `java.ajaxAll(urlsArray, skipRateLimit?)` → `[StrResponse]`（单次最多 64 个 URL 并发请求）
-- `java.ajaxTestAll(urlsArray, timeoutMs?, skipRateLimit?)` → `[StrResponse]`（含 Sigma `callTime` 错误码 `-1`..`-7`）
+- `java.ajaxTestAll(urlsArray, timeoutMs?, skipRateLimit?)` → `[StrResponse]`（含 `callTime` 测速状态码 `-1`..`-7`）
 - `java.connect(url, headersMapOrJson?, callTimeoutMs?)` → `StrResponse`
 - `java.get(url, headersMapOrJson, timeoutMs?)` / `java.head(url, headersMapOrJson?, timeoutMs?)` / `java.post(url, body, headersMapOrJson?, timeoutMs?)` → `JsoupResponse`（不自动跟随重定向）
 - `java.initUrl()` / `java.getStrResponse(jsStr?, sourceRegex?)` / `java.getResponse(jsStr?, sourceRegex?)` / `java.getByteArray()` / `java.getUserAgent()` / `java.isPost()`（仅限 `AnalyzeUrl` 与 `loginCheckJs` 上下文）
@@ -238,7 +238,7 @@
 
 #### 沙箱文件与压缩包（ZIP / RAR / 7z）
 
-所有文件路径均严格限制在 `Caches/LegadoRuntime/files/` 沙箱目录内（解析符号链接并阻止路径穿越与 Zip-Slip，单包解压上限 **64 MiB / 10,000 条目**）：
+所有文件路径均严格限制在独立脚本文件沙箱目录内（解析符号链接并阻止路径穿越与 Zip-Slip，单包解压上限 **64 MiB / 10,000 条目**）：
 
 - `java.importScript(urlOrPath)` / `java.cacheFile(url, saveTimeSec?)`
 - `java.downloadFile(url)` 或 `java.downloadFile(hexData, urlWithOptionalType)` → 沙箱相对路径
@@ -256,7 +256,7 @@
 - **摘要与 HMAC**（支持 MD5、SHA-1、SHA-224、SHA-256、SHA-384、SHA-512）：`md5Encode(s)`、`md5Encode16(s)`、`digestHex(s, alg)`、`digestBase64Str(s, alg)`、`HMacHex(data, alg, key)`、`HMacBase64(data, alg, key)`。
 - **对称加密**：支持 `AES`、`DES`、`DESede`/`3DES`；模式 `ECB`、`CBC`、`CFB`、`CFB8`、`OFB`、`CTR`、`GCM`（仅 AES）；填充 `PKCS5Padding`、`PKCS7Padding`、`NoPadding`、`ZeroPadding`、`ISO10126Padding`。
   - 推荐使用工厂：`java.createSymmetricCrypto(transformation, key?, iv?)` → 提供 `.decrypt(data, charset?)`、`.decryptStr(data, charset?)`、`.encrypt(data, charset?)`、`.encryptBase64(data, charset?)`、`.encryptHex(data, charset?)`、`.setIv(iv)`、`.setMode(m)`、`.setPadding(p)`。
-  - 兼容旧函数：`aesDecodeToString`、`aesBase64DecodeToString`、`aesDecodeToByteArray`、`aesBase64DecodeToByteArray`、`aesEncodeToByteArray`、`aesEncodeToString`（注意：与 Legado 一致执行的是**解密**而非加密！）、`aesEncodeToBase64String`、`aesEncodeToBase64ByteArray`、`aesDecodeArgsBase64Str`、`aesEncodeArgsBase64Str`、`desDecodeToString`、`desBase64DecodeToString`、`desEncodeToString`、`desEncodeToBase64String`、`tripleDESDecodeStr`、`tripleDESEncodeBase64Str`、`tripleDESDecodeArgsBase64Str`、`tripleDESEncodeArgsBase64Str`。
+  - 兼容旧函数：`aesDecodeToString`、`aesBase64DecodeToString`、`aesDecodeToByteArray`、`aesBase64DecodeToByteArray`、`aesEncodeToByteArray`、`aesEncodeToString`（注意：因历史接口语义，该方法实际执行的是**解密**而非加密！）、`aesEncodeToBase64String`、`aesEncodeToBase64ByteArray`、`aesDecodeArgsBase64Str`、`aesEncodeArgsBase64Str`、`desDecodeToString`、`desBase64DecodeToString`、`desEncodeToString`、`desEncodeToBase64String`、`tripleDESDecodeStr`、`tripleDESEncodeBase64Str`、`tripleDESDecodeArgsBase64Str`、`tripleDESEncodeArgsBase64Str`。
 - **非对称加解密与数字签名**：支持 `RSA`（PKCS1 / OAEP-SHA1 / OAEP-SHA256 / NoPadding）及签名算法 `{NONE|MD5|SHA1|SHA224|SHA256|SHA384|SHA512}withRSA`、`{SHA1|SHA256|SHA384|SHA512}withECDSA`（P-256 / P-384 / P-521），密钥接受 X.509 SPKI、PKCS#8、PKCS#1、SEC1、PEM、Base64、Hex 与 `byte[]`。
   - `java.createAsymmetricCrypto(transformation)` → `.setPublicKey(k)`、`.setPrivateKey(k)`、`.encrypt(data, usePub?)`、`.encryptHex(...)`、`.encryptBase64(...)`、`.decrypt(data, usePub?)`、`.decryptStr(...)`。
   - `java.createSign(algorithm)` → `.setPublicKey(k)`、`.setPrivateKey(k)`、`.sign(data)`、`.signHex(data)`、`.signBase64(data)`、`.verify(data, sig)`。
@@ -279,19 +279,19 @@
 - **`source`（别名 `sourceApi`）**：
   - 属性：所有顶层字段均可直接读取，`source.variable` 支持读写。
   - 方法：`getKey()`、`getTag()`、`getVariable()`、`setVariable(s)` / `putVariable(s)`（Keychain 持久化，上限 128 KiB）、`put(k, v)`、`get(k)`、`getLoginInfo()`、`getLoginInfoMap()`、`putLoginInfo(json)`、`removeLoginInfo()`、`getLoginHeader()`、`getLoginHeaderMap()`、`putLoginHeader(json)`（同步 Cookie 至 Cookie Jar 与 Keychain）、`removeLoginHeader()`、`getHeaderMap(hasLoginHeader?)`、`getDisplayVariableComment()`、`putConcurrent(rate)`、`login()`、`refreshExplore()`、`refreshJSLib()`、`getSearchRule()`、`getExploreRule()`、`getBookInfoRule()`、`getTocRule()`、`getContentRule()`。
-  - **继承回退**：与 Legado `BaseSource : JsExtensions` 一致，所有 `java.*` 扩展方法均可直接在 `source.*` 上调用（如 `source.ajax(...)`、`source.md5Encode(...)`）。
+  - **继承回退**：所有 `java.*` 扩展方法均可直接在 `source.*` 上调用（如 `source.ajax(...)`、`source.md5Encode(...)`）。
 - **`book`**：
   - 可读写属性：`name`、`author`、`kind`、`intro`、`coverUrl`、`bookUrl`、`tocUrl`、`origin`、`originName`、`latestChapterTitle`、`wordCount`、`type`、`durChapterIndex`、`durChapterTitle`、`totalChapterNum`、`variable`、`infoHtml`、`tocHtml`。
   - 方法：`getVariable(k?)`、`putVariable(k, v)`、`getVariableMap()`、`getCustomVariable()`、`putCustomVariable(v)`、`putBigVariable(k, v)`、`getBigVariable(k)`、`getKindList()`、`getDisplayCover()`、`getDisplayIntro()`、`getRealAuthor()`、`save()`、`isOnLineTxt()`、`getImageStyle()`。
 - **`chapter`**：
   - 可读写属性：`title`、`url`、`baseUrl`、`bookUrl`、`index`、`isVolume`、`isVip`、`isPay`、`tag`、`wordCount`、`imgUrl`、`resourceUrl`、`variable`。
   - 方法：`getVariable(k?)`、`putVariable(k, v)`、`getVariableMap()`、`putBigVariable(k, v)`、`getBigVariable(k)`、`getAbsoluteURL()`、`update()`、`putLyric(s)`、`putDanmaku(s)`、`putImgUrl(s)`、`getFileName()`、`getDisplayTitle()`、`getFontName()`。
-- **`infoMap`（Sigma 发现筛选持久化状态，存储在 `cache` 键 `infoMap_<sourceKey>`）**：
+- **`infoMap`（动态发现筛选持久化状态，存储在 `cache` 键 `infoMap_<sourceKey>`）**：
   - 方法：`get(k?)`、`put(k, v)`、`remove(k)`、`set(map)`、`save(saveTime?)`、`saveNow()`、`containsKey(k)`、`keySet()`、`size()`、`isEmpty()`，并支持直接属性读写/删除（如 `infoMap.sort = 'hot'`）。
 - **`cookie`**：
   - `getCookie(url)`、`getCookieNoSession(url)`、`getKey(url, name)`、`setCookie(url, str)`（覆盖）、`replaceCookie(url, str)`（合并）、`setWebCookie(url, str)`（同步至 `WKWebsiteDataStore`）、`removeCookie(url)`、`clear()`、`cookieToMap(str)`、`mapToCookie(map)`。
 - **`cache`**：
-  - `put(k, v, saveTime?)`、`putFile(...)`、`putLru(...)`（支持字符串、JSON 对象、`byte[]`、`QueryTTF`）、`get(k, onlyDisk?)`、`getFile(...)`、`getLru(...)`、`getInt(k)`、`getLong(k)`、`getDouble(k)`、`getFloat(k)`、`getByteArray(k)`、`getQueryTTF(k)`、`delete(k)`、`putMemory(k, v)`、`getFromMemory(k)`、`deleteMemory(k)`。磁盘缓存位于 `Caches/LegadoRuntime/cache.json`（上限 **4,096 条目**，单值上限 **2 MiB**）。
+  - `put(k, v, saveTime?)`、`putFile(...)`、`putLru(...)`（支持字符串、JSON 对象、`byte[]`、`QueryTTF`）、`get(k, onlyDisk?)`、`getFile(...)`、`getLru(...)`、`getInt(k)`、`getLong(k)`、`getDouble(k)`、`getFloat(k)`、`getByteArray(k)`、`getQueryTTF(k)`、`delete(k)`、`putMemory(k, v)`、`getFromMemory(k)`、`deleteMemory(k)`。磁盘缓存保存在独立的脚本持久化缓存中（上限 **4,096 条目**，单值上限 **2 MiB**）。
 
 ### 5.3 响应与 DOM 桥接对象
 
@@ -320,7 +320,7 @@
 | `cn.hutool.crypto` | `SecureUtil`、`Mode`、`Padding`、`digest.DigestUtil`、`digest.HMac`、`symmetric.AES`、`symmetric.DES` |
 | `com.google.gson` | `Gson`（`toJson`、`fromJson`） |
 
-## 6. `exploreUrl` 发现分类与 Sigma 交互控件
+## 6. `exploreUrl` 发现分类与交互式控件
 
 `exploreUrl` 支持三种形式：
 
@@ -328,7 +328,7 @@
 2. `ExploreKind` JSON 数组字符串。
 3. `@js:` / `<js>...</js>` 脚本动态返回上述文本或 JSON 数组。
 
-在 JSON 数组中，除 `"type": "url"`（或省略 `type` 且带有 `url`）的普通分类外，引擎原生渲染 **Sigma 交互筛选控件**：
+在 JSON 数组中，除 `"type": "url"`（或省略 `type` 且带有 `url`）的普通分类外，引擎原生渲染 **动态发现筛选控件**：
 
 ```json
 [
@@ -376,10 +376,10 @@
 | **上下文限制抛错** | 在 URL 脚本中调用 `java.getString` / `getElements` / `setContent`；在规则脚本中调用 `java.initUrl` / `getStrResponse` / `getByteArray` | 分别抛出 `"只能在解析规则中使用"` / `"只能在 URL 或登录检查脚本中使用"` |
 | **未实现 Java/Android 包** | `okhttp3.*`、`new java.io.File(...)`、`HttpURLConnection`、`android.graphics.Bitmap`/`Canvas`、`javax.net.ssl.*`、`java.util.regex.Pattern`、`java.math.BigInteger`、`cn.hutool.http.*`、`org.bouncycastle.*` | 改用 `java.ajax`/`connect`/`post`、`java.getFile(path)`、原生 JS `RegExp` 与内置加密工厂 |
 | **未支持加密/压缩算法** | SM2 / SM3 / SM4、RC4、Blowfish、ChaCha20、DSA、Ed25519、RSA-PSS、私钥 OAEP 加密；加密 ZIP 条目及非 Store/Deflate 压缩法 | 服务端转换为标准 AES/RSA/ECDSA 或在纯 JS 中自行实现 |
-| **经典 Legado 陷阱** | `java.aesEncodeToString(...)` | **实际执行解密而非加密**（保留 Legado 历史行为）；加密请务必改用 `java.createSymmetricCrypto(...).encryptBase64(...)` |
-| **无自定义 Scheme** | `legado://`、`file:`、`javascript:` | 云书阁未注册 `legado://`；所有浏览器、WebView、登录和媒体链接均强制 `http://` 或 `https://` |
+| **历史接口命名陷阱** | `java.aesEncodeToString(...)` | **实际执行解密而非加密**（保留历史接口语义）；加密请务必改用 `java.createSymmetricCrypto(...).encryptBase64(...)` |
+| **禁止非标准 Scheme** | 第三方客户端自定义 Scheme（非 `http:`/`https:` 协议）、`file:`、`javascript:` | 云书阁不响应第三方自定义 Scheme；所有浏览器、WebView、登录和媒体链接均强制 `http://` 或 `https://` |
 | **静默空操作 / 常量桩** | 非登录/评论上下文中的 `openUrl` / `showBrowser` / `startBrowser` / `openVideoPlayer` / `showPhoto` / `searchBook` / `addBook` / `clearTtsCache`；`refreshBookInfo`/`Toc`/`Content`；`getReadBookConfig`（`"{}"`）/ `getThemeMode`（`"0"`）；`book.setReverseToc` / `setUseReplaceRule` 等 | 不会抛错但返回 `null` / 常量，不产生 UI 或全局状态副作用 |
-| **不支持的评论扩展** | 独立 `mainJs` / `getReviewSummary` / `getReviewDetail` / `getReviewReplies` 顶层评论脚本引擎，以及 Rimchars `dp:` / `pclick` / 强制气泡 | 使用标准 `ruleReview` 或 OpenAPI v2 `community`；详见 [评论与段评兼容](comments.md) |
+| **不支持的评论扩展** | 独立 `mainJs` / `getReviewSummary` / `getReviewDetail` / `getReviewReplies` 顶层评论脚本引擎，以及第三方非标准 `dp:` / `pclick` / 强制气泡 | 使用标准 `ruleReview` 或 OpenAPI v2 `community`；详见 [评论与段评兼容](comments.md) |
 
 ## 8. 安全沙箱、超时与内存上限
 
@@ -387,9 +387,9 @@
 | --- | --- |
 | 书源导入 | 单文件/响应 ≤ **32 MiB**，单次 **1–5,000** 个书源 |
 | 脚本与 `jsLib` | 单段脚本 ≤ **512 KiB**；`jsLib` ≤ **2 MiB**；单次执行元素句柄 ≤ **200,000** |
-| 死循环保护与休眠 | 自动为无界 `while(true)` / `for(;;)` 注入 `__legadoTick()`，每 256 次检查取消，达到 **50,000,000** 次强制中止；`Thread.sleep` 单次上限 **30 秒** |
+| 死循环保护与休眠 | 自动为无界 `while(true)` / `for(;;)` 注入循环步数检查，每 256 次检查取消，达到 **50,000,000** 次强制中止；`Thread.sleep` 单次上限 **30 秒** |
 | 网络请求超时与响应体 | 默认请求超时 **15 秒**（资源 30 秒，选项 `timeout` 同步封顶 60 秒）；单次响应体上限 **16 MiB**（`ruleReview` 为 **1 MiB**，原生登录为 **64 KiB**） |
 | 专项交互超时 | 登录表单动作 **90 秒**；图片抓取/解码 **60 秒**；评论会话 **45 秒**；`callBackJs` **30 秒**；验证码与交互浏览器等待 **180 秒** |
 | 变量与缓存容量 | `book`/`chapter` 变量：单键 ≤ 1 KiB、单值 ≤ 256 KiB、最多 256 键；源配置变量单值 ≤ **128 KiB**；磁盘 `cache` 最多 **4,096 项**、单值 ≤ **2 MiB** |
-| 文件、压缩包、字体与解码图 | 沙箱目录 `Caches/LegadoRuntime/files/`；解压 ≤ **64 MiB / 10,000 条目**；`QueryTTF` ≤ **32 MiB**；`coverDecodeJs`/`imageDecode` 输出 ≤ **40 MiB** |
-| TLS 与凭据隔离 | 普通 Legado 源允许自签/无效 TLS 证书；`loginHeader` 仅附加到同可注册域名；媒体资源仅允许 6 个白名单请求头，绝不转发 `Cookie` 或 `Authorization` |
+| 文件、压缩包、字体与解码图 | 独立脚本文件沙箱目录；解压 ≤ **64 MiB / 10,000 条目**；`QueryTTF` ≤ **32 MiB**；`coverDecodeJs`/`imageDecode` 输出 ≤ **40 MiB** |
+| TLS 与凭据隔离 | 普通自定义书源允许自签/无效 TLS 证书；`loginHeader` 仅附加到同可注册域名；媒体资源仅允许 6 个白名单请求头，绝不转发 `Cookie` 或 `Authorization` |

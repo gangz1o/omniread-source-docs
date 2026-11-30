@@ -75,7 +75,7 @@
 云书阁支持两种等效的短剧/视频书源声明方式：
 
 ```json
-// 方式一：Legado 引擎原生视频类型（推荐用于通用 Legado 书源）
+// 方式一：自定义书源引擎原生视频类型（推荐用于通用自定义书源）
 { "bookSourceType": 4 }
 
 // 方式二：OpenAPI v1 兼容扩展（须与 bookSourceType: 0 配合；与 1/2 冲突会拒绝导入）
@@ -109,7 +109,7 @@ bytes.slice(16);
 
 ### 3.1 卷标题、VIP 与付费标记（`ruleToc`）
 
-- **`isVolume`**：求值为真时生成不可点击的卷分隔标题（内部地址 `legado-volume://...`），自动从正文翻页、章节编号与离线下载中排除。
+- **`isVolume`**：求值为真时生成不可点击的卷分隔标题（内部虚拟卷地址，自动从正文翻页、章节编号与离线下载中排除）。
 - **`isVip` / `isPay`**：记录章节的 VIP 与已购/未购状态，配合阅读器购买提示展示。
 - **`updateTime`**：自动拆分字数与标签信息（`wordCount` + `tag`）。
 - **`preUpdateJs`**：拉取目录前执行，可调用 `java.reGetBook()` 重新匹配书籍或 `java.refreshTocUrl()` 刷新目录地址。
@@ -128,7 +128,7 @@ bytes.slice(16);
 
 ## 4. 聚合规则源的运行期媒介切换
 
-对于单份 Legado 聚合源（通过 `loginUi` 或 `exploreUrl` 切换当前发现模式），引擎会自动从 `source.getVariable()` 的 JSON 对象中读取以下任一键，动态判断当前内容媒介：
+对于单份自定义聚合书源（通过 `loginUi` 或 `exploreUrl` 切换当前发现模式），引擎会自动从 `source.getVariable()` 的 JSON 对象中读取以下任一键，动态判断当前内容媒介：
 
 - `discover_mode`、`mode`、`tab`、`media`、`find_tab`、`发现页类型`、`模式`、`aggKind`
 

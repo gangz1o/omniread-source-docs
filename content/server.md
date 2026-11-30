@@ -1,6 +1,6 @@
 # 自建服务接入与本地联调
 
-云书阁提供两套开箱即用的零依赖 Python 3 本地演示服务：一套面向 **Legado / OpenAPI v1 规则书源**（监听 `:8765`），一套面向 **OpenAPI v2 固定接口**（监听 `:8766`）。你可以在不部署公网服务器的情况下，直接在 iOS 模拟器或局域网真机跑通完整导入、搜索、阅读、登录与评论流程。
+云书阁提供两套开箱即用的零依赖 Python 3 本地演示服务：一套面向 **自定义书源 / OpenAPI v1 规则书源**（监听 `:8765`），一套面向 **OpenAPI v2 固定接口**（监听 `:8766`）。你可以在不部署公网服务器的情况下，直接在 iOS 模拟器或局域网真机跑通完整导入、搜索、阅读、登录与评论流程。
 
 ## 1. v1 规则源示例 API 与本地联调（`:8765`）
 
@@ -128,7 +128,7 @@ swift test --package-path MetadataScraper --filter 'BookSourceOpenAPITests|BookS
 
 | 书源类型 | HTTP 支持 | 自签 / 无效 TLS 证书 | 重定向与同源约束 |
 | --- | --- | --- | --- |
-| 普通 Legado 规则书源（含 `loginUi` / 网页登录） | 允许 HTTP 与 HTTPS | **允许**（与 Android Legado 行为保持一致） | 允许常规跳转；`loginHeader` 仅限同可注册域名 |
+| 普通自定义书源（含 `loginUi` / 网页登录） | 允许 HTTP 与 HTTPS | **允许**（兼容常见自建与局域网站点） | 允许常规跳转；`loginHeader` 仅限同可注册域名 |
 | OpenAPI v1 `omnireadLogin` | **禁止**（无回环例外） | **禁止**（强制校验设备信任证书） | 严格同源 HTTPS，登录与受保护 API 均不跟随重定向 |
 | OpenAPI v2（`omniread`） | 仅允许回环地址（`localhost` / `127.0.0.1` / `::1`） | **禁止**（生产强制设备信任 HTTPS） | 严格同源，API 响应不跟随重定向 |
 
@@ -137,7 +137,7 @@ swift test --package-path MetadataScraper --filter 'BookSourceOpenAPITests|BookS
 ## 4. 将已有后端接入云书阁
 
 1. **选择接入路线**：
-   - 已有稳定网页或私有接口、且不想改动服务端 → 用 **Legado 规则**（JSONPath / CSS / XPath / JS）直接映射，参考 [Legado 引擎全参考](rules.md) 或使用 [AI 写源工作台](ai-studio.md) 生成配置。
+   - 已有稳定网页或私有接口、且不想改动服务端 → 用 **自定义书源规则**（JSONPath / CSS / XPath / JS）直接映射，参考 [自定义书源引擎全参考](rules.md) 或使用 [AI 写源工作台](ai-studio.md) 生成配置。
    - 希望长期维护多媒介聚合、Token 登录、账号中心或跨媒介评论 → 增加一层薄适配器实现 **OpenAPI v2** 固定接口，参考 [OpenAPI v2 完整规范](openapi-next.md)。
 2. **保持稳定内容身份**：书籍 URL / `bookId` 与章节 URL / `chapterId` 应长期稳定；短期访问签名仅放在实际媒体资源地址中。
 3. **规范 HTTP 状态码**：使用 `401` 表示令牌失效、`403` 表示无内容权限、`409` 表示内容版本冲突（v2）、`429` 表示限流、`5xx` 表示服务端异常；切勿返回「HTTP 200 + HTML 登录页」导致规则把登录页误判为正文。

@@ -2,13 +2,13 @@
 
 云书阁针对不同书源路线提供了三套清晰互补的评论接入方案：
 
-1. **Legado 原生 `ruleReview` 协议**：面向小说书源，采用标准规则提取段落评论统计、评论列表与嵌套/分页回复，复用云书阁原生评论 UI。
-2. **Legado 旧版图片参数 + `java.showBrowser` 网页评论**：兼容既有阅读书源通过正文 `<img src="url,{click,js,style,reviewCount}">` 触发的神评卡片、段评气泡与 WebKit 评论弹层。
+1. **标准 `ruleReview` 评论规则**：面向小说自定义书源，采用标准规则提取段落评论统计、评论列表与嵌套/分页回复，复用云书阁原生评论 UI。
+2. **旧版图片参数 + `java.showBrowser` 网页评论**：兼容既有自定义书源通过正文 `<img src="url,{click,js,style,reviewCount}">` 触发的神评卡片、段评气泡与 WebKit 评论弹层。
 3. **OpenAPI v2 统一社区协议（`community`）**：面向自建与聚合服务，统一支持**小说段评/神评/本章说**、**漫画原图位置弹幕/评论**与**有声书全书/单集/时间点评论**；完整契约见 [OpenAPI v2 完整规范](openapi-next.md#7-通用评论模型community)。
 
-## 1. Legado 原生 `ruleReview`（小说段评与本章说）
+## 1. 标准 `ruleReview` 评论规则（小说段评与本章说）
 
-`ruleReview` 参考 [LegadoTeam/legado PR #298](https://github.com/LegadoTeam/legado/pull/298) 协议，在书源顶层以 JSON 对象（或 JSON 编码字符串）声明。所有规则字段均复用完整的 Legado CSS / XPath / JSONPath / JS 引擎与 `AnalyzeUrl` 选项。
+`ruleReview` 为云书阁支持的标准小说段评/章评规则协议，在书源顶层以 JSON 对象（或 JSON 编码字符串）声明。所有规则字段均复用完整的自定义书源 CSS / XPath / JSONPath / JS 引擎与 `AnalyzeUrl` 选项。
 
 ### 1.1 完整字段清单
 
@@ -70,7 +70,7 @@
 
 ## 2. 旧版图片参数与 `java.showBrowser` 网页评论兼容
 
-针对既有的 Legado 生态书源，云书阁完整兼容正文内嵌图片参数评论与 WebKit 评论弹层链路：
+针对既有的自定义规则书源，云书阁完整兼容正文内嵌图片参数评论与 WebKit 评论弹层链路：
 
 - **支持的标记格式**：
   - `<img src="url,{...}">` 参数对象中的 `click`、`js`、`style`（`TEXT` / `FULL`）、`reviewCount` / `count` / `num` / `displayText`。
@@ -84,7 +84,7 @@
   - 弹层内桥接仅对**初始主框架同源页面**开放，支持：`run`、`javaCall`、`sourceCall`、`cacheCall`、`ajaxAwait`、`connectAwait`、`getAwait`、`postAwait`、`headAwait`、`getStringAwait`、`webViewAwait`、`webViewGetSourceAwait`、`readTxtFileAwait`、`importScriptAwait`、`downloadFileAwait`、`decryptStrAwait`、`encryptBase64Await`、`encryptHexAwait`、`createSignHexAwait`。
   - 支持 `alert` / `confirm` / `prompt` 系统弹窗与 `window.close()`；导航限制为 `http(s)` 协议，关闭弹层时自动取消在途请求并释放会话。
 
-> 不在支持范围内：顶层脚本引擎式评论（`mainJs` / `getReviewSummary` / `getReviewDetail` / `getReviewReplies`）以及 Rimchars 独有的 `dp:` / `pclick` / 强制气泡扩展。
+> 不在支持范围内：顶层脚本引擎式评论（`mainJs` / `getReviewSummary` / `getReviewDetail` / `getReviewReplies`）以及第三方非标准 `dp:` / `pclick` / 强制气泡扩展。
 
 ### 缓存与配置指纹
 

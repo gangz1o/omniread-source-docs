@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "云书阁规则书源 Schema（Legado 3.x / Sigma 兼容与 OpenAPI v1 扩展）",
-  "description": "面向 Legado 3.x / Sigma 兼容书源及 OpenAPI v1 扩展（omnireadLogin、omnireadMediaType）的结构校验。OpenAPI v2 固定接口书源请使用 next/source.schema.json。未知字段会在导出时无损保留，但不会自动获得引擎能力。",
+  "title": "云书阁自定义书源 Schema（规则书源与 OpenAPI v1 扩展）",
+  "description": "面向自定义书源及 OpenAPI v1 扩展（omnireadLogin、omnireadMediaType）的结构校验。OpenAPI v2 固定接口书源请使用 next/source.schema.json。未知字段会在导出时无损保留，但不会自动获得引擎能力。",
   "oneOf": [
     {
       "$ref": "#/$defs/source"
@@ -108,7 +108,7 @@
         },
         "loginCheckJs": {
           "type": "string",
-          "description": "每次 LegadoWebBook 请求后执行的登录/响应校验脚本"
+          "description": "每次书源网络请求后执行的登录/响应校验脚本"
         },
         "coverDecodeJs": {
           "type": "string",
@@ -144,7 +144,7 @@
         "eventListener": {
           "type": "boolean",
           "default": false,
-          "description": "启用 Sigma 事件回调（ruleContent.callBackJs）"
+          "description": "启用事件回调（ruleContent.callBackJs）"
         },
         "customButton": {
           "type": "boolean",

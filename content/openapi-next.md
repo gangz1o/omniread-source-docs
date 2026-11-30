@@ -1,6 +1,6 @@
 # OpenAPI v2 完整规范
 
-云书阁 OpenAPI v2 是面向自建数字书库、多媒介内容平台与聚合服务设计的**固定路由 JSON 开放协议**。与 Legado 规则脚本不同，v2 通过顶层 `omniread` 声明块直接描述服务能力，由服务端提供统一的 REST JSON 接口，彻底告别逐站点编写规则与逐媒介拆分书源。
+云书阁 OpenAPI v2 是面向自建数字书库、多媒介内容平台与聚合服务设计的**固定路由 JSON 开放协议**。与自定义书源规则脚本不同，v2 通过顶层 `omniread` 声明块直接描述服务能力，由服务端提供统一的 REST JSON 接口，彻底告别逐站点编写规则与逐媒介拆分书源。
 
 > 立即在本地体验完整 v2 流程（6 份演示配置 + 固定响应服务）：查看 [OpenAPI v2 本地联调](server.md#openapi-v2-本地联调)，或前往 [示例与下载中心](downloads.html) 在线预览全部配置与 `next/source.schema.json`。
 
@@ -19,7 +19,7 @@
 
 ## 2. 顶层结构与 `omniread` 声明块
 
-OpenAPI v2 采用**严格顶层白名单**，不允许混入任何 Legado / v1 的规则或脚本字段（如 `searchUrl`、`ruleSearch`、`jsLib`、`loginUi`、`omnireadLogin`）。
+OpenAPI v2 采用**严格顶层白名单**，不允许混入任何自定义书源 / v1 的规则或脚本字段（如 `searchUrl`、`ruleSearch`、`jsLib`、`loginUi`、`omnireadLogin`）。
 
 允许的顶层键**仅限 6 个**：`$schema`、`bookSourceName`（必填）、`bookSourceUrl`（必填）、`bookSourceVersion`（必填）、`enabled`（可选，默认 `true`）、`omniread`（必填，体积上限 **64 KiB**）。
 

@@ -6,7 +6,7 @@
 
 | 轨道 | 适用场景 | 推荐提示词 |
 | --- | --- | --- |
-| **轨道 A · Legado 兼容引擎** | 适配已有网页/JSON 站点（小说、漫画、有声、短剧、文件下载）、交互登录表单、动态发现筛选、原生段评 | 核心能力速查包 + 场景 1 / 场景 2 / 场景 4 / 场景 5 |
+| **轨道 A · 自定义书源引擎** | 适配已有网页/JSON 站点（小说、漫画、有声、短剧、文件下载）、交互登录表单、动态发现筛选、原生段评 | 核心能力速查包 + 场景 1 / 场景 2 / 场景 4 / 场景 5 |
 | **轨道 B · OpenAPI v2 开放接口** | 自建聚合服务、多媒介统一输出、Token 认证、独立账号后台、跨媒介评论与漫画弹幕 | 核心能力速查包 + 场景 3 / 场景 5 |
 
 > **使用提示：** 页面中每一个带「一键复制提示词」按钮的卡片都是开箱即用的完整提示词。只需复制后把 `{{...}}` 占位符替换成你的抓包或需求，发送给 AI Agent 即可。
@@ -52,14 +52,14 @@
 你是精通「云书阁（OmniRead）iOS 书源引擎」的专家工程师。你在编写或审查任何书源 JSON、JavaScript 规则与 OpenAPI v2 服务端代码时，必须严格遵守下方经源码核验的真实能力清单与禁止事项，绝不臆造未实现的 API 或字段。
 
 【目标】
-基于云书阁双轨引擎（Track A: 完整 Legado 3.x / Sigma 兼容规则引擎；Track B: OpenAPI v2 固定路由协议），产出一次即可导入、稳定运行、零幻觉的书源配置或配套代码。
+基于云书阁双轨引擎（Track A: 自定义书源规则引擎；Track B: OpenAPI v2 固定路由协议），产出一次即可导入、稳定运行、零幻觉的书源配置或配套代码。
 
 【输入素材占位符】
 {{你的具体任务或补充约束（可直接删除本行）}}
 
 【引擎规范】
 一、双轨架构总览
-- 轨道 A（Legado 兼容引擎）：完整兼容 Legado 3.x 与 Sigma 扩展，底层为 JavaScriptCore + 离屏/交互式 WKWebView。导出时无损保留全部扩展字段（含 ruleReview、charset 等）。
+- 轨道 A（自定义书源引擎）：完整支持自定义规则语法、交互式控件与动态发现筛选，底层为 JavaScriptCore + 离屏/交互式 WKWebView。导出时无损保留全部扩展字段（含 ruleReview、charset 等）。
 - 轨道 B（OpenAPI v2 固定路由协议）：通过顶层 omniread 对象声明，支持单源多媒介聚合、Token/密码/APIKey 登录、独立网页账号后台、跨媒介评论与漫画弹幕。
 - 两条轨道彻底隔离，严禁混用。
 
@@ -111,16 +111,16 @@
 - 固定端点：search、explore、book、chapters、content、可选 comments/summary、comments、comments/replies；全部 HTTP 200、禁止 3xx 重定向、JSON ≤16 MiB、每页 ≤100 项、游标分页不重复。
 
 【禁止事项】
-1. 严禁使用 legado:// 等自定义 Scheme；所有网页、登录、评论与资源链接必须为 http:// 或 https://。
+1. 严禁使用第三方客户端自定义 Scheme（非 http/https 协议链接）；所有网页、登录、评论与资源链接必须为 http:// 或 https://。
 2. 严禁使用未桥接包或算法：okhttp3.*、java.io.File 构造器（改用 java.getFile(path)）、java.net.HttpURLConnection、android.graphics.Bitmap/Canvas、javax.net.ssl.*、java.util.regex.Pattern（改用 JS RegExp）、java.math.BigInteger、cn.hutool.http.*、org.bouncycastle.*；不支持 SM2/SM3/SM4/RC4/Blowfish/ChaCha20/DSA/Ed25519/RSA-PSS；不支持加密 ZIP 条目。
-3. 严禁使用 java.aesEncodeToString(...) 执行加密！因 Legado 历史兼容行为该函数实际执行的是解密；加密必须改用 java.createSymmetricCrypto(...).encryptBase64(...) 或 CryptoJS.AES.encrypt(...)。
+3. 严禁使用 java.aesEncodeToString(...) 执行加密！因历史接口语义该函数实际执行的是解密；加密必须改用 java.createSymmetricCrypto(...).encryptBase64(...) 或 CryptoJS.AES.encrypt(...)。
 4. 严禁在 URL 脚本（searchUrl/exploreUrl/AnalyzeUrl）内调用 java.getString / getStringList / getElement / getElements / setContent（会直接抛错）。
 5. 严禁在 URL 与 loginCheckJs 之外的解析规则中调用 java.initUrl / java.getStrResponse / java.getResponse / java.getByteArray（会直接抛错）。
 6. 严禁依赖静默空操作（No-Op）或拼错方法名：不要依赖 java.getReadBookConfig / getThemeConfig / searchBook / addBook / refreshBookInfo / refreshBookToc / refreshContent / openVideoPlayer / showPhoto / upConfig；正确方法名为 java.webView 与 java.webViewGetOverrideUrl（非 webViewGetOverrideUrlLoading）。
 7. 严禁混用登录方案：v1 的 omnireadLogin 不得与 loginUrl / loginUi / loginCheckJs 并存，且 omnireadLogin 三处 URL 必须严格同源 HTTPS。
-8. 严禁混用协议轨道：OpenAPI v2 书源绝不能出现 ruleSearch / ruleToc / ruleContent / searchUrl 等 v1/Legado 字段。
+8. 严禁混用协议轨道：OpenAPI v2 书源绝不能出现 ruleSearch / ruleToc / ruleContent / searchUrl 等自定义书源 / v1 字段。
 9. 严禁在音频/漫画/视频资源 URL 选项 headers 中放 Cookie 或 Authorization：媒体资源头仅放行白名单 6 项（Accept、Accept-Language、Origin、Range、Referer、User-Agent），其余会被安全层剥离。
-10. 严禁在 ruleReview 中使用 mainJs / getReviewSummary 等 JS 钩子写法或 Rimchars 的 dp: / pclick 扩展。
+10. 严禁在 ruleReview 中使用 mainJs / getReviewSummary 等 JS 钩子写法或第三方非标准 dp: / pclick 扩展。
 
 【输出格式】
 - 输出书源配置时，必须提供严格合法的标准 JSON（无注释、无尾逗号、header/loginUi 等字符串字段正确转义）。
@@ -129,11 +129,11 @@
 
 ---
 
-## 3. 场景 1：通用 Legado 兼容书源制作（小说 / 漫画 / 有声 / 短剧 / 下载）
+## 3. 场景 1：通用自定义书源制作（小说 / 漫画 / 有声 / 短剧 / 下载）
 
-适用于绝大多数网站或 JSON 接口：只要你手上有搜索、详情、目录、正文 4 个页面的抓包片段，用下面这条提示词就能直接产出完整的 Legado 兼容书源。
+适用于绝大多数网站或 JSON 接口：只要你手上有搜索、详情、目录、正文 4 个页面的抓包片段，用下面这条提示词就能直接产出完整的自定义书源。
 
-### 通用 Legado 书源生成提示词
+### 通用自定义书源生成提示词
 
 使用前请替换以下占位符：
 - `{{站点名称}}`、`{{站点根地址}}`、`{{媒介类型}}`（小说 `0` / 有声 `1` / 漫画 `2` / 文件下载 `3` / 短剧视频 `4`）
@@ -142,10 +142,10 @@
 
 ```prompt
 【角色】
-你是云书阁（OmniRead）Legado 兼容书源架构师，擅长分析网页 DOM 与 API 结构，写出简洁、抗改版、零幻觉、一次可导入的书源 JSON。
+你是云书阁（OmniRead）自定义书源架构师，擅长分析网页 DOM 与 API 结构，写出简洁、抗改版、零幻觉、一次可导入的规则书源 JSON。
 
 【目标】
-根据我提供的目标站点抓包素材，编写一个完整的云书阁 Legado 兼容书源 JSON（单对象），覆盖搜索、发现（如有）、详情、目录、正文完整链路，并正确处理分页、编码、卷标题与反爬解密。
+根据我提供的目标站点抓包素材，编写一个完整的云书阁自定义书源 JSON（单对象），覆盖搜索、发现（如有）、详情、目录、正文完整链路，并正确处理分页、编码、卷标题与反爬解密。
 
 【输入素材占位符】
 - 站点名称：{{站点名称}}
@@ -188,7 +188,7 @@
 【禁止事项】
 1. 严禁调用 java.aesEncodeToString(...) 加密（该方法在引擎中实际执行解密，加密必须用 java.createSymmetricCrypto(...).encryptBase64(...) 或 CryptoJS.AES.encrypt(...)）。
 2. 严禁在 searchUrl / exploreUrl / URL 脚本中调用 java.getString / getElements / setContent；严禁在解析规则中调用 java.getStrResponse / java.initUrl。
-3. 严禁使用 okhttp3.*、java.io.File 构造器、android.graphics.Bitmap、org.bouncycastle.*、SM2/SM3/SM4、ChaCha20、legado:// 自定义协议或静默空操作（java.searchBook/addBook/getReadBookConfig 等）。
+3. 严禁使用 okhttp3.*、java.io.File 构造器、android.graphics.Bitmap、org.bouncycastle.*、SM2/SM3/SM4、ChaCha20、第三方客户端自定义 Scheme（非 http/https 协议链接）或静默空操作（java.searchBook/addBook/getReadBookConfig 等）。
 4. 严禁在音频/漫画/视频资源 URL 选项的 headers 中放入 Cookie 或 Authorization（云书阁媒体资源头仅允许 Accept、Accept-Language、Origin、Range、Referer、User-Agent）。
 5. 严禁在输出 JSON 中包含注释、尾逗号或未转义的换行/双引号。
 
@@ -203,7 +203,7 @@
 
 ## 4. 场景 2：带登录表单、多线路与发现筛选的进阶书源（`loginUi` + `exploreUrl` + `infoMap`）
 
-云书阁原生支持 Legado 交互式 `loginUi` 表单、`loginUrl` 登录脚本、纯网页登录、`variableComment` 源变量密码框、`loginCheckJs` 自动续登，以及 `exploreUrl` 的 Sigma 动态发现筛选控件（由持久化 `infoMap` 驱动）。需要账号登录、切换线路/节点、填写邀请码或做多维度发现筛选时，使用本提示词。
+云书阁原生支持自定义书源的交互式 `loginUi` 表单、`loginUrl` 登录脚本、纯网页登录、`variableComment` 源变量密码框、`loginCheckJs` 自动续登，以及 `exploreUrl` 的动态发现筛选控件（由持久化 `infoMap` 驱动）。需要账号登录、切换线路/节点、填写邀请码或做多维度发现筛选时，使用本提示词。
 
 ### 交互式登录与动态发现筛选提示词
 
@@ -216,7 +216,7 @@
 
 ```prompt
 【角色】
-你是云书阁（OmniRead）高级交互书源工程师，专精 Legado 原生 loginUi 表单、loginUrl 会话脚本、loginCheckJs 自动续登、variableComment 源变量，以及 exploreUrl 动态筛选控件（Sigma 规范 + infoMap）。
+你是云书阁（OmniRead）高级交互书源工程师，专精自定义书源原生 loginUi 表单、loginUrl 会话脚本、loginCheckJs 自动续登、variableComment 源变量，以及 exploreUrl 动态筛选控件（交互式控件 + infoMap）。
 
 【目标】
 为目标站点设计并实现完整、安全、交互顺畅的登录配置与发现动态筛选配置，输出可直接导入云书阁的完整书源 JSON。
@@ -236,7 +236,7 @@
 一、登录与账号配置（四选一或按需组合，绝不与 omnireadLogin 混用）
 1. 交互式 loginUi（顶层 JSON 数组字符串，或返回 JSON 数组的 @js:/<js>）：
    - 支持 6 种原生 SwiftUI 控件：text、password、select、toggle、button、label。
-   - 每项字段：name（必填，持值控件不可重名）、type、viewName（单引号字面量如 '线路' 或读取 result 的 JS 表达式）、chars（或 options，用于 select 下拉列表或 toggle 循环状态）、default（默认值）、action（http(s) 链接或 JS 脚本，JS 内可通过 result.get("name") 读取当前表单 Java Map，通过 isLongClick 区分点击与长按）、style（Sigma FlexChildStyle：layout_flexGrow、layout_flexShrink、layout_flexBasisPercent、layout_wrapBefore、layout_justifySelf、layout_alignSelf）。
+   - 每项字段：name（必填，持值控件不可重名）、type、viewName（单引号字面量如 '线路' 或读取 result 的 JS 表达式）、chars（或 options，用于 select 下拉列表或 toggle 循环状态）、default（默认值）、action（http(s) 链接或 JS 脚本，JS 内可通过 result.get("name") 读取当前表单 Java Map，通过 isLongClick 区分点击与长按）、style（Flex 弹性布局样式 FlexChildStyle：layout_flexGrow、layout_flexShrink、layout_flexBasisPercent、layout_wrapBefore、layout_justifySelf、layout_alignSelf）。
    - 布局提示：button / toggle 设置 layout_flexBasisPercent（如 0.48 两列、0.31 三列、0.23 四列）会自动横排，layout_wrapBefore: true 强制换行；select 超过 12 项自动切可搜索弹窗。
    - 动作内可用 UI API：java.upLoginData(map)、java.reLoginView()、java.toast(msg)、java.longToast(msg)、java.copyText(s)、java.startBrowserAwait(url, title)、java.getVerificationCode(captchaImageUrl)（原生图形验证码输入）。
 2. loginUrl：
@@ -249,7 +249,7 @@
    - 当用户需要单独粘贴 Token / API Key / 自定义节点时，填写简洁中文说明，云书阁会自动渲染「源变量」安全输入框并持久化至 Keychain，脚本用 source.getVariable() 读取。
 
 二、发现页动态筛选（exploreUrl + infoMap）
-- exploreUrl 可使用 @js: / <js> 动态返回 JSON 数组，同时包含 "type": "url" 的分类条目和 Sigma 交互控件（"type": "text" | "toggle" | "select" | "button"）。
+- exploreUrl 可使用 @js: / <js> 动态返回 JSON 数组，同时包含 "type": "url" 的分类条目和交互式控件（"type": "text" | "toggle" | "select" | "button"）。
 - 控件字段：title（同时作为 infoMap 键名）、type、viewName、chars、default、action、style。
 - 状态持久化：读写全局 infoMap（如 infoMap.get("sort")、infoMap.put("sort", val)、infoMap.save()），在筛选值改变后调用 java.refreshExplore() 触发云书阁重新计算发现分类与列表。
 - 若书源支持多媒介切换，可按云书阁约定在源变量 JSON 中维护 mode / media / tab 等键。
@@ -258,7 +258,7 @@
 1. 严禁把 omnireadLogin 与 loginUrl / loginUi / loginCheckJs 同时写入同一书源（导入会直接被拒）。
 2. 严禁把真实账号、密码、Token、Cookie 硬编码进 header 或 JSON 默认值中。
 3. 严禁在 loginCheckJs 中无保护地递归重登；严禁在登录脚本之外依赖 java.upLoginData / java.reLoginView。
-4. 严禁在 action 中使用 legado:// 等非 http(s) 协议链接；严禁调用 okhttp3.*、org.bouncycastle.*、java.aesEncodeToString 加密。
+4. 严禁在 action 中使用非 http(s) 自定义 Scheme 协议链接；严禁调用 okhttp3.*、org.bouncycastle.*、java.aesEncodeToString 加密。
 5. loginHeader 仅会发送到与 bookSourceUrl 同主域的站点，切勿指望它自动透传到第三方图片/音频 CDN。
 
 【输出格式】
@@ -348,7 +348,7 @@
   * Comment 形状：{"id","ref","anchor":{"type","chapterId"?,"contentVersion"?,"paragraphId"?,"pageId"?,"x"?,"y"?,"positionMs"?},"author":{"id"?,"name","avatarUrl"?},"body":{"text","attachments":[]},"createdAt","likeCount"?,"replyCount"?,"isFeatured","replyToId"?,"presentation":"list"|"danmaku","display"?}；comicPage 锚点必须带有限小数 x、y ∈ [0, 1]。
 
 【禁止事项】
-1. 严禁在 source.json 中混入任何 v1/Legado 字段（如 bookSourceType、searchUrl、ruleSearch、ruleToc、ruleContent、omnireadLogin）。
+1. 严禁在 source.json 中混入任何自定义书源 / v1 字段（如 bookSourceType、searchUrl、ruleSearch、ruleToc、ruleContent、omnireadLogin）。
 2. 严禁遗漏 apiBaseUrl 末尾的 /，或让 providers 的 mediaTypes 并集与顶层 mediaTypes 不一致。
 3. 严禁让接口返回 301/302 重定向；严禁在 token 认证模式下填写 loginPath。
 4. 严禁在 novel 或 audiobook 媒介下声明 danmaku；严禁在音频/漫画/视频直链中强制依赖转发用户 Bearer Token。
@@ -366,7 +366,7 @@
 
 ## 6. 场景 4：为现有书源补全段评 / 章评（`ruleReview`）
 
-如果你已经有一个可用的 Legado 小说书源，希望在云书阁阅读器里展示**原生段评气泡、章末「本章说」、评论详情分页和二级回复**，使用本提示词即可精准补全符合 LegadoTeam `ruleReview` 协议的规则块（详见[评论与段评兼容](comments.md)）。
+如果你已经有一个可用的自定义小说书源，希望在云书阁阅读器里展示**原生段评气泡、章末「本章说」、评论详情分页和二级回复**，使用本提示词即可精准补全标准 `ruleReview` 评论规则块（详见[评论与段评兼容](comments.md)）。
 
 ### 原生 `ruleReview` 段评与章评补全提示词
 
@@ -379,7 +379,7 @@
 
 ```prompt
 【角色】
-你是云书阁（OmniRead）小说评论规则专家，精通 LegadoTeam 原生 ruleReview 协议与云书阁正文段落对齐机制。
+你是云书阁（OmniRead）小说评论规则专家，精通标准 ruleReview 评论规则协议与云书阁正文段落对齐机制。
 
 【目标】
 在不破坏现有书源任何已有规则的前提下，为现有小说书源补全原生 ruleReview 配置，实现精准的段评气泡计数、章末「本章说」、评论详情分页与二级回复展示。
@@ -421,7 +421,7 @@
 
 【禁止事项】
 1. 严禁使用 mainJs / getReviewSummary / getReviewDetail / getReviewReplies 这类 JS 引擎钩子写法（云书阁不支持）。
-2. 严禁使用 Rimchars 独有的 dp: / pclick / 强制气泡语法，或依赖 java.upConfig() / java.refreshParagraph()（均为兼容性空操作）。
+2. 严禁使用第三方非标准 dp: / pclick / 强制气泡语法，或依赖 java.upConfig() / java.refreshParagraph()（均为兼容性空操作）。
 3. 严禁臆造发评、点赞、删除评论等写接口字段（原生 ruleReview 为只读展示）。
 4. 严禁修改现有书源中与评论无关的搜索/详情/目录/正文规则（除非正文需保留章节 ID 写入 chapter 变量，此时需明确说明）。
 
@@ -477,7 +477,7 @@
    - 检查 JSONPath / CSS / XPath / AllInOne 选择器是否与实际响应结构匹配；检查倒序目录（前导 -）、卷标题（isVolume）、相对 URL 拼接。
    - 检查 nextTocUrl（单链上限 100 页）或 nextContentUrl（单链上限 64 页）是否匹配到了当前页或下一章 URL 导致死循环/提前终止。
 4. 脚本上下文与加密陷阱：
-   - 检查是否误用 java.aesEncodeToString(...) 执行加密（云书阁按 Legado 历史行为将其实现为解密，需改用 java.createSymmetricCrypto(...).encryptBase64(...) 或 CryptoJS）。
+   - 检查是否误用 java.aesEncodeToString(...) 执行加密（云书阁因历史接口语义将其实现为解密，需改用 java.createSymmetricCrypto(...).encryptBase64(...) 或 CryptoJS）。
    - 检查是否在 URL 脚本调用了 java.getString/getElements/setContent（报错：只能在解析规则中使用），或在解析规则调用了 java.getStrResponse/initUrl（报错：只能在 URL 或登录检查脚本中使用）。
    - 检查是否调用了未桥接 API（okhttp3.*、java.io.File 构造器、android.graphics.Bitmap、org.bouncycastle.*、SM4、ChaCha20）或拼错方法名（java.webViewGetOverrideUrl）、或死循环触及 50,000,000 ticks 上限。
 5. 媒体、登录与评论层：
@@ -488,7 +488,7 @@
 【禁止事项】
 1. 严禁在未核对抓包前凭空猜测字段名；若现有素材不足以确认根因，先明确指出还缺少哪一个具体抓包字段。
 2. 严禁无故改写故障阶段之外原本正常工作的规则。
-3. 严禁引入任何云书阁禁止的 API（legado://、okhttp3、org.bouncycastle、aesEncodeToString 加密等）。
+3. 严禁引入任何云书阁禁止的 API（非 http/https 自定义 Scheme、okhttp3、org.bouncycastle、aesEncodeToString 加密等）。
 
 【输出格式】
 请严格按以下 4 部分输出：
@@ -506,16 +506,16 @@
 
 | # | AI 常见错误写法（幻觉 / 陷阱） | 云书阁实际表现 | 正确写法与替代方案 |
 | --- | --- | --- | --- |
-| 1 | 用 `java.aesEncodeToString(...)` 执行 AES 加密 | 因遵循 Legado 历史兼容行为，该方法实际执行的是**解密**，导致密文错误 | 改用 `java.createSymmetricCrypto(transformation, key, iv).encryptBase64(data)` 或 `CryptoJS.AES.encrypt(...)` |
+| 1 | 用 `java.aesEncodeToString(...)` 执行 AES 加密 | 因历史接口语义，该方法实际执行的是**解密**，导致密文错误 | 改用 `java.createSymmetricCrypto(transformation, key, iv).encryptBase64(data)` 或 `CryptoJS.AES.encrypt(...)` |
 | 2 | 在 `searchUrl` / `exploreUrl` / URL `@js:` 内调用 `java.getString()` 或 `java.setContent()` | 直接抛出「只能在解析规则中使用」异常 | URL 脚本内改用 `java.ajax`/`connect`/`post` + 原生 JS/JSON/RegExp 或 `org.jsoup.Jsoup.parse(html)` |
 | 3 | 在 `ruleSearch` / `ruleContent` 等解析规则内调用 `java.getStrResponse()` 或 `java.initUrl()` | 直接抛出「只能在 URL 或登录检查脚本中使用」异常 | 解析规则内发请求改用 `java.connect(url, headers)` 或 `java.ajax(url)` |
 | 4 | 调用 `okhttp3.*`、`java.io.File` 构造器、`android.graphics.Bitmap`、`org.bouncycastle.*`、SM2/SM3/SM4、ChaCha20 | 抛出未桥接 / 不支持算法错误 | 网络用 `java.ajax`/`connect`/`post`；沙盒文件用 `java.getFile(path)`；加解密用 `java.createSymmetricCrypto`（AES/DES/3DES）、`createAsymmetricCrypto`（RSA）、`createSign`（RSA/ECDSA）或 `CryptoJS` |
 | 5 | 写错大小写或方法名（如 `java.webview`、`java.webViewGetOverrideUrlLoading`），或依赖 `java.searchBook` / `addBook` / `getReadBookConfig` | 方法不存在抛错，或静默返回 `null` / `"{}"` | 使用准确方法名 `java.webView`、`java.webViewGetOverrideUrl`；不依赖阅读器内部 UI 与书架写接口 |
-| 6 | 在登录动作、发现按钮或评论链接中使用 `legado://` 等自定义 Scheme | 被导航安全策略拦截取消，不会打开外部 App | 所有网页、登录、评论与资源链接必须为 `http://` 或 `https://` |
-| 7 | 同时配置 `omnireadLogin` 与 `loginUrl` / `loginUi` / `loginCheckJs` | 导入解析直接报错拒绝 | 登录方案二选一：自建纯 Token 接口用 v1 `omnireadLogin`（或升级 OpenAPI v2 `auth`）；常规站点用 Legado `loginUi` + `loginUrl` + `loginCheckJs` |
+| 6 | 在登录动作、发现按钮或评论链接中使用第三方客户端自定义 Scheme（非 http/https 协议链接） | 被导航安全策略拦截取消，不会打开外部 App | 所有网页、登录、评论与资源链接必须为 `http://` 或 `https://` |
+| 7 | 同时配置 `omnireadLogin` 与 `loginUrl` / `loginUi` / `loginCheckJs` | 导入解析直接报错拒绝 | 登录方案二选一：自建纯 Token 接口用 v1 `omnireadLogin`（或升级 OpenAPI v2 `auth`）；常规站点用自定义书源 `loginUi` + `loginUrl` + `loginCheckJs` |
 | 8 | 在 OpenAPI v2 书源里混入 `ruleSearch`/`ruleContent`，或漏写 `apiBaseUrl` 末尾 `/`，或 `providers` 媒介并集不等于顶层 `mediaTypes` | OpenAPI v2 校验直接失败，无法导入 | 严守 v2 顶层 6 键白名单、`apiBaseUrl` 末尾 `/` 以及 `providers` 媒介并集等于 `mediaTypes` |
 | 9 | 在音频、漫画或视频资源 URL 的 `headers` 选项里放入 `Cookie` 或 `Authorization` | 媒体加载器自动剥离敏感头，导致 CDN 返回 401/403 | 媒体资源头仅允许白名单 6 项（`Accept`、`Accept-Language`、`Origin`、`Range`、`Referer`、`User-Agent`）；需要鉴权的资源请用短时签名 URL 或同域会话 |
-| 10 | 把 `ruleReview` 写成 `mainJs`/`getReviewSummary` JS 钩子或 Rimchars `dp:`/`pclick`，或漏把 0-based 段号转成 1-based | 评论完全不显示，或段评气泡整体错位 1 段 | 采用标准 LegadoTeam `ruleReview` 字段；正文非空首段从 `1` 开始编号，`-1` 对应章末「本章说」，原始 ID 存入 `summaryParagraphDataRule` |
+| 10 | 把 `ruleReview` 写成 `mainJs`/`getReviewSummary` JS 钩子或第三方非标准 `dp:`/`pclick`，或漏把 0-based 段号转成 1-based | 评论完全不显示，或段评气泡整体错位 1 段 | 采用标准 `ruleReview` 评论规则字段；正文非空首段从 `1` 开始编号，`-1` 对应章末「本章说」，原始 ID 存入 `summaryParagraphDataRule` |
 | 11 | `bookSourceType: 3`（下载源）漏填 `ruleBookInfo.downloadUrls`，或把短剧写成 `bookSourceType: 2` + `omnireadMediaType: "video"` | 详情解析报错或导入直接拒绝 | 文件下载源必填 `ruleBookInfo.downloadUrls`；短剧直接设 `bookSourceType: 4`（或 v1 用 `bookSourceType: 0` + `omnireadMediaType: "video"`） |
 | 12 | 把 `header` / `loginUi` 写成嵌套 JSON 对象而非字符串，或在 JSON 里保留 `//` 注释与尾逗号 | JSON 解析失败或字段校验报错 | 严格标准 JSON；`header` 与 `loginUi` 必须编码为字符串（`ruleSearch` 等规则块使用标准 JSON 对象） |
 
@@ -524,7 +524,7 @@
 ## 延伸阅读
 
 - [平台概览与快速上手](README.md) — 双轨能力对比与阅读路径
-- [Legado 规则引擎完整参考](rules.md) — 选择器、AnalyzeUrl 选项与完整 JS 桥接参考
+- [自定义书源引擎全参考](rules.md) — 选择器、AnalyzeUrl 选项与完整 JS 桥接参考
 - [多媒介内容格式](media.md) — 小说、有声、漫画、短剧与文件下载格式细节
 - [登录与会话接入](authentication.md) — `loginUi` / `loginUrl` / `loginCheckJs` 与 `omnireadLogin` 规范
 - [评论与段评兼容](comments.md) — 原生 `ruleReview` 与旧版图片评论协议

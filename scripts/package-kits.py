@@ -106,9 +106,9 @@ START_HERE = """# 云书阁开放平台 · 独立开发者资料包
 本资料包收录了云书阁双轨书源体系的公开规范、JSON Schema、参考样例、AI 写源提示词与本地演示服务：
 
 1. **平台入口与 AI 写源工作台**
-   - `README.md`：双轨架构概览（Legado 3.x / Sigma 兼容书源引擎 + OpenAPI v2 固定接口）
+   - `README.md`：双轨架构概览（自定义书源规则引擎 + OpenAPI v2 固定接口）
    - `ai-studio.md`：面向 ChatGPT / Claude / Codex / Cursor 的结构化写源、登录表单、OpenAPI v2、段评与排错提示词
-2. **Legado 兼容引擎文档与示例**
+2. **自定义书源文档与示例**
    - `rules.md` / `media.md` / `authentication.md` / `comments.md` / `source.schema.json`
    - `examples/*.json`：小说、漫画、有声书、短剧、账号登录与 API 密钥示例
    - 本地演示服务：`python3 demo/server.py`（默认监听 `http://127.0.0.1:8765/sources.json`）

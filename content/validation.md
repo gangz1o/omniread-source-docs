@@ -8,12 +8,12 @@
 
 根据接入路线，在编辑器中关联对应的 Draft 2020-12 Schema：
 
-- **Legado 兼容书源 / OpenAPI v1 扩展**：[source.schema.json](source.schema.json) — 校验 `bookSourceType`（`0`–`4`）、搜索或发现入口、`bookSourceType: 3` 的 `ruleBookInfo.downloadUrls`、全部已建模的 Legado 顶层与规则字段，以及 `omnireadLogin` / `omnireadMediaType` 互斥约束。
+- **自定义书源 / OpenAPI v1 扩展**：[source.schema.json](source.schema.json) — 校验 `bookSourceType`（`0`–`4`）、搜索或发现入口、`bookSourceType: 3` 的 `ruleBookInfo.downloadUrls`、全部已建模的自定义书源顶层与规则字段，以及 `omnireadLogin` / `omnireadMediaType` 互斥约束。
 - **OpenAPI v2 固定接口书源**：[next/source.schema.json](next/source.schema.json) — 校验严格顶层白名单、`omniread.version == 2`、`apiBaseUrl` 末尾斜杠、`providers` 结构、`auth` / `management` / `community` 组合形状。
 
 ### 在线浏览器快速体检器
 
-无需配置本地开发环境，直接打开 [示例、Schema 与在线体检](downloads.html)，粘贴任意 Legado 或 OpenAPI v2 JSON 即可实时检查结构、模式识别与常见 AI/手写陷阱（如误用 `legado://`、混用 `omnireadLogin` 与 `loginUi`、`java.aesEncodeToString` 反向解密陷阱、未桥接包调用等）。
+无需配置本地开发环境，直接打开 [示例、Schema 与在线体检](downloads.html)，粘贴任意自定义书源或 OpenAPI v2 JSON 即可实时检查结构、模式识别与常见 AI/手写陷阱（如误用非 http/https 自定义 Scheme、混用 `omnireadLogin` 与 `loginUi`、`java.aesEncodeToString` 反向解密陷阱、未桥接包调用等）。
 
 ## 2. 第二层：`booksource-check` 静态命令行检查器
 
@@ -31,7 +31,7 @@ swift run --package-path MetadataScraper booksource-check docs/book-source/next/
 
 ### 检查项与退出码
 
-`booksource-check` 直接复用云书阁 App 的 `LegadoBookSourceParser`，检查以下规则：
+`booksource-check` 直接复用云书阁 App 的自定义书源解析器，检查以下规则：
 
 - **文件与体积**：单文件 ≤ **32 MiB**；顶层为单个对象或 **1–5,000** 个对象数组；`bookSourceUrl` 为干净的 HTTP(S) 根地址且数组内无重复。
 - **媒介类型与入口**：支持 `bookSourceType` 为整数 **`0`、`1`、`2`、`3`、`4`**。
@@ -70,7 +70,7 @@ python3 -m unittest discover -s docs/book-source/next/demo -p 'test_*.py'
 | 验证维度 | 必测场景 |
 | --- | --- |
 | 导入与更新 | 文件/URL/粘贴导入；重复导入同 `bookSourceUrl` 保留启用状态；导出再导入字段无损且**不含任何凭据** |
-| 搜索与发现 | 中文关键词、空结果、翻页至末页停止；`exploreUrl` 分类与 Sigma 筛选控件切换及 `infoMap` 持久化 |
+| 搜索与发现 | 中文关键词、空结果、翻页至末页停止；`exploreUrl` 分类与动态筛选控件切换及 `infoMap` 持久化 |
 | 详情与目录 | 封面（含 `coverDecodeJs`）、简介、多页目录（`nextTocUrl`）、倒序反转（`-`）、卷标题（`isVolume`）与 `preUpdateJs` |
 | 五类媒介 | 小说正文/分页/净化/插图；漫画排序/缩放/`imageDecode`；有声书播放/拖动/后台播放；文件下载（类型 3）`downloadUrls`；短剧首末集/切集/Range/HLS |
 | 登录与会话 | `loginUi` 控件交互/长按/600ms 防抖/重新加载、`loginCheckJs`、纯网页登录、`variableComment`、原生验证码；`omnireadLogin` 与 v2 `auth` 的 200/204/401/403/429/超时与并发取消；v2 `management` 临时网页隔离 |
@@ -80,15 +80,15 @@ python3 -m unittest discover -s docs/book-source/next/demo -p 'test_*.py'
 
 | 现象 | 适用路线 | 排查顺序 |
 | --- | --- | --- |
-| 能导入但搜索无结果 | Legado | 检查 `searchUrl` 返回体与编码；确认 `bookList` 命中节点列表，且 `name`/`bookUrl` 相对每个节点求值 |
-| `header` 不生效或报类型错误 | Legado | 顶层 `header` 必须是 **JSON 对象字符串**或返回 JSON 字符串的脚本，不能直接写嵌套 JSON 对象 |
-| 漫画/音频内容解析为空 | Legado | 核对 `bookSourceType`；JSONPath 选中对象数组时不会自动保留字段，需改用 `@js:JSON.stringify(result.pages)` |
+| 能导入但搜索无结果 | 自定义书源 | 检查 `searchUrl` 返回体与编码；确认 `bookList` 命中节点列表，且 `name`/`bookUrl` 相对每个节点求值 |
+| `header` 不生效或报类型错误 | 自定义书源 | 顶层 `header` 必须是 **JSON 对象字符串**或返回 JSON 字符串的脚本，不能直接写嵌套 JSON 对象 |
+| 漫画/音频内容解析为空 | 自定义书源 | 核对 `bookSourceType`；JSONPath 选中对象数组时不会自动保留字段，需改用 `@js:JSON.stringify(result.pages)` |
 | 媒体图片/音视频返回 401/403 | 通用 | 媒体资源仅保留 6 个白名单头（`Accept`/`Accept-Language`/`Origin`/`Range`/`Referer`/`User-Agent`），绝不转发 `Cookie`/`Authorization`；请使用独立短期签名 URL |
-| 加密解密结果乱码 | Legado | 切勿使用 `java.aesEncodeToString` 加密（它按 Legado 历史行为执行的是**解密**）；请改用 `java.createSymmetricCrypto(...).encryptBase64(...)` |
-| 章节正文混入下一章内容 | Legado | 检查 `nextContentUrl` 是否误指向下一章地址；同章分页仅应指向当前章节后续分页 |
-| `loginUi` 未显示或提交报错 | Legado | 确认未与 `omnireadLogin` 混用；确认 `loginUi` 是合法 RowUi JSON 数组或返回数组的 JS；确认 `loginUrl` 中定义了 `function login()` |
-| `bookSourceType: 3` 提示缺少目录 | Legado | 类型 3 为直链下载源，必须在 `ruleBookInfo` 中提供非空 `downloadUrls` |
-| 脚本报 `暂不支持 java.xxx` 或上下文错误 | Legado | 对照 [Legado 引擎全参考](rules.md#7-明确不支持空操作与已知陷阱) 检查拼写（如 `webViewGetOverrideUrl`），并确认未在 URL 脚本中调用 `java.getString` |
+| 加密解密结果乱码 | 自定义书源 | 切勿使用 `java.aesEncodeToString` 加密（因历史接口语义，该方法实际执行的是**解密**）；请改用 `java.createSymmetricCrypto(...).encryptBase64(...)` |
+| 章节正文混入下一章内容 | 自定义书源 | 检查 `nextContentUrl` 是否误指向下一章地址；同章分页仅应指向当前章节后续分页 |
+| `loginUi` 未显示或提交报错 | 自定义书源 | 确认未与 `omnireadLogin` 混用；确认 `loginUi` 是合法 RowUi JSON 数组或返回数组的 JS；确认 `loginUrl` 中定义了 `function login()` |
+| `bookSourceType: 3` 提示缺少目录 | 自定义书源 | 类型 3 为直链下载源，必须在 `ruleBookInfo` 中提供非空 `downloadUrls` |
+| 脚本报 `暂不支持 java.xxx` 或上下文错误 | 自定义书源 | 对照 [自定义书源引擎全参考](rules.md#7-明确不支持空操作与已知陷阱) 检查拼写（如 `webViewGetOverrideUrl`），并确认未在 URL 脚本中调用 `java.getString` |
 | OpenAPI v2 导入被拒绝 | OpenAPI v2 | 检查顶层是否混入了 v1 规则键；检查 `apiBaseUrl` 是否以 `/` 结尾且与 `bookSourceUrl` 同源；检查所有 `providers[].mediaTypes` 并集是否恰好等于顶层 `mediaTypes` |
 | OpenAPI v2 评论报 `409` | OpenAPI v2 | `CONTENT_VERSION_MISMATCH` 表示章节内容版本已更新，客户端会刷新正文后按新 `contentVersion` 重新请求位置评论 |
 | OpenAPI v2 `management` 登录了网页但 API 仍 401 | OpenAPI v2 | 预期行为：`management` 采用独立非持久化网页会话，不共享 API Token，请在 App 登录表单完成 API 认证 |
@@ -101,5 +101,5 @@ python3 -m unittest discover -s docs/book-source/next/demo -p 'test_*.py'
 对外发布正式书源或自建服务接入包时，建议附带：
 
 - **`source.json`**：通过 Schema 与 `booksource-check` 校验的正式配置，已替换所有 `.invalid` 占位域名，且不含任何个人凭据或 Cookie。
-- **`README.md`**：说明接入路线（Legado / OpenAPI v2）、支持媒介、登录方式、服务域名与作者维护渠道。
+- **`README.md`**：说明接入路线（自定义书源 / OpenAPI v2）、支持媒介、登录方式、服务域名与作者维护渠道。
 - **`CHANGELOG.md`**：记录版本号、日期、规则改动以及是否需要用户重新登录。
