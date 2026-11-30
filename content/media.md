@@ -1,118 +1,164 @@
-# 章节与资源格式
+# 多媒介内容格式与资源规范
 
-返回 [规范入口](README.md)。四种媒介共用搜索、详情和目录规则，差异在 `bookSourceType` 及 `ruleContent.content` 的最终值。
+云书阁书源引擎原生支持五种 `bookSourceType` 媒介类型：**小说（`0`）**、**有声书（`1`）**、**漫画（`2`）**、**文件/直链下载（`3`）** 与 **短剧/视频（`4`）**，同时兼容 OpenAPI v1 短剧声明（`bookSourceType: 0` + `omnireadMediaType: "video"`）。五类媒介共享同一套搜索、发现与详情模型，核心差异在于 `bookSourceType` 声明及 `ruleContent.content`（或 `ruleBookInfo.downloadUrls`）的解析输出。
 
-## 1. 小说（0）
+> 若需要单个书源同时提供多种媒介并支持跨媒介社区评论/弹幕，推荐使用 [OpenAPI v2 完整规范](openapi-next.md)。
 
-接口返回：
+## 1. 五种媒介类型总览
 
-```json
-{"text":"第一章 云间来信\n\n窗外的雨停了。\n书桌上留着一封信。"}
-```
+| `bookSourceType` | 媒介类型 | 内容来源字段 | 单章资源上限 | 典型输出格式 |
+| --- | --- | --- | --- | --- |
+| `0`（默认） | 小说（文本 + 插图） | `ruleContent.content` | 内嵌 `<img src>` 最多 32 张/章；分页最多 64 页 | 纯文本、HTML 段落、`<img src>` 插图 |
+| `1` | 有声书 | `ruleContent.content` | 最多 8 个候选音频 URL（原始串 ≤ 64 KiB） | 音频直链、`url,{headers}` 或 JSON 资源对象 |
+| `2` | 漫画 | `ruleContent.content` | 最多 2,000 张图片（原始串 ≤ 4 MiB） | 换行 URL、`<img>` HTML 或 JSON 数组 |
+| `3` | 文件 / 整书直链下载 | `ruleBookInfo.downloadUrls` | 直接跳过目录阶段 | 整书或分卷文件下载地址列表 |
+| `4` | 短剧 / 视频 | `ruleContent.content` | 最多 8 个候选视频 URL（原始串 ≤ 64 KiB） | MP4/HLS 直链、`<video>`/`<source>` 或 JSON 对象 |
 
-规则：`{"content":"$.text"}`。也可返回 HTML，使用 `@css:#content@html`；APP 清理标签并提取段落。不要把整页导航、广告、登录错误或一整本书当作一个章节返回。
-
-正文应为可读文本，使用换行表达段落。需要同一章分页时声明 `nextContentUrl`，每章最多 10 个响应页。`replaceRegex` 用于净化，不用于复杂协议解密。
-
-小说插图已有 HTML 提取能力；已有段评、神评、本章说兼容方式见 [评论兼容](comments.md)。音色及聚合平台自定义正文元数据仍需对应适配。单源多媒介、漫画弹幕和有声书评论的统一接口和 App 支持范围见 [OPENAPI v2 扩展规范](openapi-next.md)。
-
-## 2. 漫画（2）
-
-接口返回有序的 URL 字符串数组：
-
-```json
-{"pages":["/assets/page-1.png","/assets/page-2.png"]}
-```
-
-规则：`{"content":"$.pages[*]"}`（或 `$.pages`）。也可提取 HTML 的 `img@src`，结果按行排列；数组/行顺序即阅读顺序。
-
-需要逐资源请求头时，返回对象并显式序列化：
+### 1.1 小说（`bookSourceType: 0`）
 
 ```json
 {
-  "pages":[
-    {"url":"https://cdn.example/page-1.jpg","headers":{"Referer":"https://library.example/"}},
-    {"url":"https://cdn.example/page-2.jpg","headers":{"Referer":"https://library.example/"}}
+  "text": "第一章 云间来信\n\n窗外的雨停了。\n书桌上留着一封信。"
+}
+```
+
+- 规则：`{"content": "$.text"}`，或对 HTML 页面使用 `@CSS:#content@html`（引擎自动清洗标签并规范段落）。
+- **内嵌插图**：支持从 HTML `<img src>` 提取最多 **32** 张章节插图；若插图加密，可配置 `ruleContent.imageDecode`。
+- **同章分页**：`nextContentUrl` 最多顺序翻页 **64** 页（遇到与 `nextChapterUrl` 相同地址自动终止，避免串章）；返回多行 URL 时并行拉取。
+- **附加内容与净化**：`ruleContent.subContent` 的输出会自动追加到小说正文末尾；`ruleContent.replaceRegex` 在最终拼接完成的正文上执行清洗。
+- **段评与本章说**：详见 [评论与段评兼容](comments.md)。
+
+### 1.2 有声书（`bookSourceType: 1`）
+
+```json
+{
+  "audio": {
+    "url": "https://cdn.example/chapter-1.mp3",
+    "headers": {
+      "Referer": "https://library.example/"
+    }
+  }
+}
+```
+
+- 纯 URL 响应写 `{"content": "$.audio"}`；需要携带逐资源请求头时写 `{"content": "@js:JSON.stringify(result.audio)"}`，或返回 `url,{"headers":{"Referer":"..."}}`。
+- 资源解析器兼容常见键名：`url`、`src`、`audio`、`audioUrl`、`audioURL`、`audio_url`、`playUrl`、`playURL`、`play_url`、`content`，以及集合键 `data`、`urls`、`audios`、`tracks`、`list`、`qualities`（嵌套深度上限 6）。
+- **播放建议**：每章最多提取 **8** 个候选资源（原始字符串上限 **64 KiB**）。数组仅作为候选回退，**不表示多段拼接或清晰度菜单**；多段音频应拆分为独立章节。推荐使用 iOS 原生支持的 MP3、M4A 或标准 HLS，并支持 HTTP `Range` 请求以便拖动定位。
+- `ruleContent.subContent` 若解析到绝对 URL，引擎会拉取并保存到 `chapter.variables["lyric"]` 供脚本访问。
+
+### 1.3 漫画（`bookSourceType: 2`）
+
+```json
+{
+  "pages": [
+    { "url": "https://cdn.example/p1.jpg", "headers": { "Referer": "https://library.example/" } },
+    { "url": "https://cdn.example/p2.jpg", "headers": { "Referer": "https://library.example/" } }
   ]
 }
 ```
 
-规则：`{"content":"@js:JSON.stringify(result.pages)"}`。不要用 `$.pages` 期待自动保留对象中的 headers。
+- 字符串数组可直接写 `{"content": "$.pages[*]"}`；HTML 页面可写 `@CSS:.comic-page img@src`；对象数组需显式序列化：`{"content": "@js:JSON.stringify(result.pages)"}`。
+- 解析器兼容键名：`url`、`src`、`image`、`imageUrl`、`content` 及集合键 `data`、`images`、`pages`、`list`、`urls`（嵌套深度上限 6）。
+- 每章最多解析 **2,000** 张图片（原始文本上限 **4 MiB**），按首次出现顺序去重。漫画阅读器按邻近页预加载，请返回独立图片响应而非网页查看器。
+- `ruleContent.imageStyle` 会被模型保留并暴露于 `book.getImageStyle()`，导出时无损保留。
 
-每章最多 2000 个图片资源，单份原始图片列表最多 4 MiB，嵌套收集深度最多 6。相同最终 URL 去重，保留首次顺序。图片应分辨率合理、独立可访问，避免一张极高的整本拼图；APP 只按邻近页面预加载，不保证同时解码全部图片。
+### 1.4 文件 / 整书直链下载（`bookSourceType: 3`）
 
-## 3. 有声书（1）
+`bookSourceType: 3` 专用于整书或资源包的直链下载书源：
 
-最简单的接口：
+- 引擎在解析完 `ruleBookInfo` 后**自动跳过 `tocUrl` 与目录拉取流程**，直接求值 `ruleBookInfo.downloadUrls`（兼容别名 `downloadUrl`）。
+- 若 `ruleBookInfo.downloadUrls` 缺失或结果为空，会明确报错。非类型 3 的普通书源也可按需额外声明 `downloadUrls`。
+- 下载地址应使用公开或短期签名 HTTP(S) URL，切勿内嵌账号密码或长期会话令牌。
 
-```json
-{"audio":"https://cdn.example/chapter-1.mp3"}
-```
+### 1.5 短剧 / 视频（`bookSourceType: 4` 或 `omnireadMediaType: "video"`）
 
-规则：`{"content":"$.audio"}`。若需要 headers，使用 `{"audio":{"url":"…","headers":{"Referer":"…"}}}`，规则改为 `@js:JSON.stringify(result.audio)`。
-
-解析器兼容 `url`、`src`、`audio`、`audioUrl`、`audioURL`、`audio_url`、`playUrl`、`playURL`、`play_url`、`content` 等资源键，以及 `data`、`urls`、`audios`、`tracks`、`list`、`qualities` 集合键。新源使用 `url` / `headers` 即可。
-
-每章最多提取 8 个候选资源，字符串原始值最多 64 KiB，嵌套最多 6 层。**数组不表示多段音频顺序拼接，也不承诺提供清晰度选择器。** v1 建议每章一个可播放资源，多段拆为目录章节。
-
-建议提供 iOS 系统播放器可直接播放的 MP3、M4A 或合适的 HLS。URL 解析成功不代表编码可播放；作者须验证启动、暂停、拖动、后台播放和过期链接恢复。没有任意私有加密流/DRM 解码接口。
-
-## 4. 短剧（云书阁扩展）
-
-顶层必须声明：
+云书阁支持两种等效的短剧/视频书源声明方式：
 
 ```json
-{"bookSourceType":0,"omnireadMediaType":"video"}
+// 方式一：Legado 引擎原生视频类型（推荐用于通用 Legado 书源）
+{ "bookSourceType": 4 }
+
+// 方式二：OpenAPI v1 兼容扩展（须与 bookSourceType: 0 配合；与 1/2 冲突会拒绝导入）
+{ "bookSourceType": 0, "omnireadMediaType": "video" }
 ```
 
-不要自行使用 `bookSourceType: 3` 或靠 `bookSourceGroup: "短剧"` 选择播放器。`omnireadMediaType` 是云书阁扩展，当前只接受 `video`；与 `bookSourceType` 的 1/2 冲突或填未知值时拒绝导入。其他阅读客户端可能忽略此扩展，不保证跨客户端短剧兼容。
+- 搜索结果对应一部剧，目录一项对应一集，`ruleContent.content` 返回单集视频资源（支持 JSON 键 `video`、`videoUrl`、`playUrl`、`playbackUrl`、`hls`、`m3u8`、`mp4`、`link`、`url`、`src`，或 `<video>`/`<source>` HTML 片段）。
+- 每集最多提取 **8** 个候选资源（原始字符串上限 **64 KiB**）。推荐输出 H.264/AAC MP4（服务端开启字节 `Range`）或标准 HLS（`.m3u8` 清单与分片均可直接访问）。
+- `ruleContent.subContent` 若为绝对 URL，引擎会拉取并保存到 `chapter.variables["danmaku"]`。
 
-搜索结果对应一部剧，详情描述整部剧，目录一项对应一集，按集序排列。目录的 `chapterName` 写“第 1 集 来信”等可读名称，`chapterUrl` 指向该集的资源解析接口。
+## 2. 加密封面与图片解密（`coverDecodeJs` / `imageDecode`）
 
-```json
-{"video":"https://cdn.example/episode-1.mp4"}
+当站点对封面、漫画页或小说插图做了字节混淆、XOR 或 AES 加密时，可直接通过脚本解密，无需额外部署中转代理：
+
+- **封面解密**：在顶层声明 `coverDecodeJs`。
+- **正文/漫画插图解密**：在 `ruleContent` 中声明 `imageDecode`。
+
+```javascript
+// 示例：去掉服务器在 JPEG 前拼接的 16 字节混淆头
+let bytes = result; // 有符号 byte[]，同时可访问 src（图片 URL）和 book
+bytes.slice(16);
 ```
 
-规则 `{"content":"$.video"}`。带请求头时可返回 `{"video":{"url":"…","headers":{"Referer":"…"}}}`，规则用 `@js:JSON.stringify(result.video)`。也兼容小型 `<video src="…">` / `<source src="…">` 片段和 `videoUrl`、`playUrl`、`m3u8` 等别名；新服务只需采用 `url`。
+运行时规则与约束：
 
-推荐系统播放器能直接播放的 MP4（例如 H.264/AAC）或 HLS。实际容器/编码支持须设备验证。单集最多提取 8 个候选 URL、原始字符串最多 64 KiB、嵌套最多 6 层；新源每集提供一个地址。多个 URL 不等于分段合并，也不是自动生成线路/清晰度选择器的协议。
+- 引擎先用书源会话和允许的请求头抓取原始图片字节，再以 `result`（字节数组）、`src`（图片地址）和 `book` 上下文执行脚本。
+- 脚本必须返回非空字节数组，且最终可由系统 ImageIO 解码，大小上限 **40 MiB**，抓取与解码总超时 **60 秒**。
+- 解码后的图片按 `SHA-256(jsLib + decodeScript)` 与资源标识写入磁盘缓存，覆盖在线封面、书架封面、漫画阅读器与小说插图全链路。
 
-MP4 服务应支持字节 Range。HLS 的清单、分片及所需密钥应各自可访问；不支持为所有 CDN 请求任意注入原生登录令牌，也不提供私有 DRM 解密扩展。资源白名单、签名时效规则与下面的通用约定相同。
+## 3. 目录增强、章节购买与事件回调
 
-短剧复用已有详情、剧集目录、播放器和观看记录；不增加新根 Tab。v1 不包含剧集字幕字段、清晰度标签协议、广告动作、互动剧情或弹幕协议。作者须验证首集/末集、切集、暂停、定位、横竖屏、失效链接和观看进度恢复。演示文件见 [video.json](examples/video.json)，配套服务返回自制 2 秒测试视频。
+### 3.1 卷标题、VIP 与付费标记（`ruleToc`）
 
-## 5. 通用资源规则
+- **`isVolume`**：求值为真时生成不可点击的卷分隔标题（内部地址 `legado-volume://...`），自动从正文翻页、章节编号与离线下载中排除。
+- **`isVip` / `isPay`**：记录章节的 VIP 与已购/未购状态，配合阅读器购买提示展示。
+- **`updateTime`**：自动拆分字数与标签信息（`wordCount` + `tag`）。
+- **`preUpdateJs`**：拉取目录前执行，可调用 `java.reGetBook()` 重新匹配书籍或 `java.refreshTocUrl()` 刷新目录地址。
+- **`formatJs`**：对目录中每一章在共享作用域内顺序执行，提供递增变量 `gInt`（初始 `0`）以及 `index`（从 1 开始）、`chapter`、`title`，适合统一规范卷号与章名。
 
-- HTTP(S) URL；拒绝 `file:`、`javascript:`、URL 内用户名/密码等输入。脚本不能用资源字段读取本机文件。
-- 支持相对路径，以当前章节响应地址为基准。推荐绝对 HTTPS 或 `/` 开头的路径。
-- 资源 headers 仅保留 `Accept`、`Accept-Language`、`Origin`、`Range`、`Referer`、`User-Agent`；不转发 `Cookie`、`Authorization` 或自定义认证头。
-- 最多保留 16 个候选 header 项；值最多 2048 字节，禁止换行。不要依赖超限后的保留顺序。
-- 兼容 `https://cdn.example/a.mp3,{"headers":{"Referer":"https://library.example/"}}`，新 API 推荐对象格式。
-- 覆盖图、漫画、音频、直接下载地址应由服务端授予有限时效访问。不要将账号密码或会话令牌直接塞进 URL。
-- v1 没有通用 `expiresAt` 媒体刷新协议。签名应覆盖正常加载/播放时长；失效时用户可能需要重新打开章节以再次解析，不能宣称无缝续签。
-- 音频服务器建议正确支持 Range、Content-Type 和内容长度，以便系统播放器定位；漫画响应应是图片本身，不是网页查看器。
-- 离线下载使用 APP 已有功能和实际支持的资源类型；书源声明不会自动增加一种新的离线格式。
+### 3.2 显式用户确认购买（`ruleContent.payAction`）
 
-## 6. 限制摘要
+`payAction` **绝不会**在翻页或预加载时自动执行。当章节需要购买时，阅读器向用户展示「购买本章」确认弹窗；仅在用户明确确认后才执行 `payAction`：
 
-| 对象 | 当前上限 | 处理原则 |
+- `payAction` 可以是直接的 `http(s)` URL，也可以是返回 URL、布尔值或通过 `java.toast(...)` 反馈结果的 JavaScript。
+- 购买成功（返回真值）后，引擎自动清理该章旧缓存并重新拉取正文。
+
+### 3.3 事件回调（`eventListener` + `ruleContent.callBackJs`）
+
+在书源顶层设置 `"eventListener": true` 后，引擎在对应阅读生命周期触发 `ruleContent.callBackJs`（单次执行超时 **30 秒**）。
+
+## 4. 聚合规则源的运行期媒介切换
+
+对于单份 Legado 聚合源（通过 `loginUi` 或 `exploreUrl` 切换当前发现模式），引擎会自动从 `source.getVariable()` 的 JSON 对象中读取以下任一键，动态判断当前内容媒介：
+
+- `discover_mode`、`mode`、`tab`、`media`、`find_tab`、`发现页类型`、`模式`、`aggKind`
+
+> 新建多媒介自建服务建议优先采用 [OpenAPI v2](openapi-next.md) 的静态 `mediaTypes` + `providers` + `ContentRef` 模型，避免单源切换模式影响历史书架条目的媒介归属。
+
+## 5. 通用资源安全策略与请求头白名单
+
+所有封面、漫画图、音频、视频和直链下载地址均受统一的资源加载安全边界约束：
+
+- **协议限制**：仅允许 `http://` 与 `https://`（支持相对路径，以当前章节响应地址为基准）；拒绝 `file:`、`javascript:` 以及带嵌入式用户名/密码的 URL。
+- **请求头白名单（严格 6 项）**：逐资源 `headers` 仅保留以下 6 个请求头，其余自定义认证头（包括 **`Cookie`** 与 **`Authorization`**）会被剥离，防止将主站凭据泄露给第三方 CDN：
+  1. `Accept`
+  2. `Accept-Language`
+  3. `Origin`
+  4. `Range`
+  5. `Referer`
+  6. `User-Agent`
+- **请求头数量与长度**：单资源最多保留 **16** 项候选头，单值上限 **2,048 字节**，禁止包含 CR/LF 换行符。
+- **Range 与 HLS**：MP4 与音频服务建议正确响应字节 `Range`、`Content-Type` 与 `Content-Length`；HLS 的 `.m3u8` 清单、媒体分片与解密密钥应各自独立可访问（推荐使用短期签名 URL），不支持私有 DRM。
+- **时效与重试**：书源协议不包含通用 `expiresAt` 资源自动续签；短期签名链接有效期应覆盖单章正常阅读/播放时长，过期后用户重新打开章节即可重新解析最新地址。
+
+## 6. 多媒介容量限制汇总
+
+| 项目 | 上限 | 超限行为 |
 | --- | --- | --- |
-| 单次源导入 | 32 MiB / 5000 源 | 超限拒绝 |
-| 原生登录声明 | 4 KiB | 超限拒绝 |
-| 原生登录/会话响应 | 64 KiB | 超限失败 |
-| APP 规则页面响应 | 16 MiB | 流式上限；不同引擎调用方可能更低 |
-| 目录分页 | 100 页 | 完整校验模式拒绝未完成目录 |
-| 单章正文分页 | 10 页 | 作者不得依赖超限内容被继续加载 |
-| 单章漫画图片 | 2000 | 截取上限内资源 |
-| 单章音频 / 单集视频候选 | 8 | 截取上限内资源 |
-
-上限是保护边界，不是推荐数据规模；分发前应远低于上限并用实际设备验收。
-
-### 搜索、换源与账号验证能力（2026-10-18）
-
-- `usesCookieJar` 仅描述 Cookie 传输能力，不能据此认定书源必须先完成网页登录。
-- 搜索、阅读器换源、恢复搜索和批量检测统一读取 `requiresBrowserSessionBeforeSearch`；网页验证入口统一读取 `browserVerificationURLString`。
-- `nativeLogin`、`loginCredentialName` 和 `hasLegadoLoginForm` 对应的账号由已有引擎会话管理。普通新增书源声明这些能力即可复用账号，不添加名称/域名白名单。新增 `BookSourceAdapterKind` 必须明确其认证归属（策略中的穷举 switch 会要求处理新类型）。
-- 跳过通用 Cookie 预检不代表登录成功。请求仍须携带原有隔离会话中的令牌/登录头，服务器拒绝或缺少凭据时保留真实失败；不得将脚本错误转换成无关站点验证。
-- 验证地址来自书源主页、明确网页登录 URL/浏览器指令或可加载的搜索地址；`bookSourceComment` 以及规则中的普通帮助链接不作为验证地址。不要让用户在 Telegram/群聊页面领取 Cookie。
-- 接入回归必须覆盖：已登录请求携带正确凭据、未登录/失效失败、无无关网页跳转、普通 Cookie 源仍可验证、旧导入升级、用户重命名后仍正确识别。凭据不得加入导出的书源 JSON 或日志。
+| 书源导入 | 32 MiB / 5,000 个源 | 拒绝导入 |
+| 单次规则页面响应 | 16 MiB | 流式截断/报错 |
+| 目录分页（`nextTocUrl`） | 100 页（并发度 8） | 完整校验拒绝未完成目录 |
+| 单章正文分页（`nextContentUrl`） | 64 页 | 达到上限或遇到下一章地址即停止 |
+| 单章小说内嵌插图 | 32 张 | 截取上限内图片 |
+| 单章漫画图片 | 2,000 张（原始串 4 MiB，嵌套 6 层） | 截取上限内图片 |
+| 单章音频 / 单集视频候选 | 8 个（原始串 64 KiB，嵌套 6 层） | 截取上限内候选 |
+| 解密后图片（`coverDecodeJs` / `imageDecode`） | 40 MiB | 拒绝解码 |

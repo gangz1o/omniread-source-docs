@@ -1,73 +1,105 @@
-# 校验、验收与发布
+# 校验、调试与发布
 
-返回 [规范入口](README.md)。校验分三层，不能相互替代。
+云书阁提供**三层校验体系**，覆盖编辑器实时提示、离线静态检查器、自动化回归与真机验收。三层检查各司其职、互为补充：静态检查通过并不代表真实服务器在线或媒体编码可播放，公开发布前务必完成真机联调。
 
-## 1. 结构检查
+## 1. 第一层：JSON Schema 与浏览器快速体检
 
-将 [source.schema.json](source.schema.json) 配置为编辑器的本地 JSON Schema。它检查类型、必需字段、媒介值、规则字段拼写和认证声明形状。Schema 不能证明域名同源、脚本受支持、资源存在或访问授权成功。
+### 编辑器 JSON Schema 校验
 
-仓库提供不联网、不执行书源脚本的静态工具：
+根据接入路线，在编辑器中关联对应的 Draft 2020-12 Schema：
+
+- **Legado 兼容书源 / OpenAPI v1 扩展**：[source.schema.json](source.schema.json) — 校验 `bookSourceType`（`0`–`4`）、搜索或发现入口、`bookSourceType: 3` 的 `ruleBookInfo.downloadUrls`、全部已建模的 Legado 顶层与规则字段，以及 `omnireadLogin` / `omnireadMediaType` 互斥约束。
+- **OpenAPI v2 固定接口书源**：[next/source.schema.json](next/source.schema.json) — 校验严格顶层白名单、`omniread.version == 2`、`apiBaseUrl` 末尾斜杠、`providers` 结构、`auth` / `management` / `community` 组合形状。
+
+### 在线浏览器快速体检器
+
+无需配置本地开发环境，直接打开 [示例、Schema 与在线体检](downloads.html)，粘贴任意 Legado 或 OpenAPI v2 JSON 即可实时检查结构、模式识别与常见 AI/手写陷阱（如误用 `legado://`、混用 `omnireadLogin` 与 `loginUi`、`java.aesEncodeToString` 反向解密陷阱、未桥接包调用等）。
+
+## 2. 第二层：`booksource-check` 静态命令行检查器
+
+在 iOS 源码仓库根目录运行内置静态校验 CLI（**不联网、不执行任何书源脚本**，且绝不向日志回显原始 JSON、脚本或凭据）：
 
 ```bash
-swift run --package-path MetadataScraper booksource-check path/to/source.json
+swift run --package-path MetadataScraper booksource-check docs/book-source/examples/novel.json
 ```
 
-此工具需要可构建 MetadataScraper 的 macOS/Swift 开发环境。第一次构建可能拉取项目已有 SwiftSoup 依赖，但工具检查书源时不连接其中的端点。
-
-它使用 APP 相同的导入解析器，检查 v1 基本必需规则、源身份重复、类型、根地址、原生登录声明/同源约束、限流格式和已知不支持脚本特征。它不是完整 JSON Schema 执行器，也不宣称覆盖每种语法错误。
-
-退出码：`0` 无错误（可能仍有提示）；`1` 输入/规范错误；`2` 命令用法错误。输出使用源序号，不打印原始脚本、凭据或服务响应。
-
-## 2. 固定响应回归
+也可直接校验 OpenAPI v2 配置：
 
 ```bash
-swift test --package-path MetadataScraper --filter BookSourceSpecificationExamplesTests
-swift test --package-path MetadataScraper --filter BookSourceNativeLoginTests
+swift run --package-path MetadataScraper booksource-check docs/book-source/next/aggregate.json
+```
+
+### 检查项与退出码
+
+`booksource-check` 直接复用云书阁 App 的 `LegadoBookSourceParser`，检查以下规则：
+
+- **文件与体积**：单文件 ≤ **32 MiB**；顶层为单个对象或 **1–5,000** 个对象数组；`bookSourceUrl` 为干净的 HTTP(S) 根地址且数组内无重复。
+- **媒介类型与入口**：支持 `bookSourceType` 为整数 **`0`、`1`、`2`、`3`、`4`**。
+  - `bookSourceType == 3`（文件/直链下载源）：要求 `ruleBookInfo.downloadUrls`（或 `downloadUrl`）非空，不再强制 `ruleToc` 与 `ruleContent`。
+  - 纯发现源（未提供 `searchUrl`/`ruleSearch`，但同时声明了 `exploreUrl` 与 `ruleExplore`）：输出提示并校验 `ruleExplore` 必填字段，不再误报错误。
+- **登录与脚本特征**：
+  - 校验 `omnireadLogin` 不与 `loginUrl`/`loginUi`/`loginCheckJs` 混用，且满足严格同源 HTTPS。
+  - 校验 `loginUi` 为非空字符串，静态数组时检查其是否为合法 RowUi JSON 数组。
+  - 扫描脚本中调用的 `java.*` 方法，对未桥接方法输出提示。
+  - 校验 `concurrentRate` 格式与顶层 `header` 字符串类型。
+- **OpenAPI v2 语义校验**：当存在 `omniread` 块时，自动校验严格顶层白名单、体积 ≤ 64 KiB、`providers` 媒介并集等于顶层 `mediaTypes`、相对路径格式与 `community` 合法组合。
+
+| 退出码 | 含义 |
+| --- | --- |
+| `0` | 通过检查，0 个错误（可能包含提示信息） |
+| `1` | JSON 格式错误、文件超限或存在书源规范错误 |
+| `2` | 命令行参数用法错误 |
+
+## 3. 第三层：自动化回归与真机验收清单
+
+### 自动化回归测试
+
+在源码仓库中运行配套测试套件：
+
+```bash
+# Swift 引擎规则、原生登录与 OpenAPI v2 协议测试
+swift test --package-path MetadataScraper --filter 'BookSourceSpecificationExamplesTests|BookSourceNativeLoginTests|BookSourceOpenAPITests'
+
+# Python 演示服务与 NAS 桥接单元测试
 python3 -m unittest discover -s docs/book-source/demo -p 'test_*.py'
+python3 -m unittest discover -s docs/book-source/next/demo -p 'test_*.py'
 ```
 
-示例测试直接读取本目录 JSON 和 `demo/responses.json`，通过真实规则引擎完成搜索、发现、详情、目录和四类章节解析。不会访问占位域名。登录测试使用受控响应验证令牌交换、保存、作用域、失效与竞态，不将测试密码发送到外部服务器。
+### 真机交付验收清单
 
-## 3. 作者交付验收
-
-| 分类 | 必测项 |
+| 验证维度 | 必测场景 |
 | --- | --- |
-| 导入 | 单文件/URL；中文名称；无效 JSON；重复导入保留身份与启用状态 |
-| 搜索 | 中文、空结果、多页、末页为空、字段缺失 |
-| 详情 | 书名作者、简介、封面、目录入口；缺封面仍可读 |
-| 目录 | 首章末章、正序、多页、不重复、不漏章；不能把下一章当正文下一页 |
-| 小说 | 段落、特殊字符、正文分页、净化无误删 |
-| 漫画 | 页数顺序、首尾页、大图、放大、横竖阅读、失效图片 |
-| 有声书 | 播放、暂停、定位、切章、后台播放、资源过期 |
-| 短剧 | 首末集、切集、定位、横竖屏、MP4/HLS、链接失效、观看进度恢复 |
-| 原生登录 | 正确/错误凭据、取消、连点、退出、重启恢复、过期、401、403、断网重试 |
-| 认证边界 | 换域名/端口/规则后重新登录；跨源不共享；导出不包含会话令牌 |
-| 网页登录 | 用户能从打开的站点首页进入登录，Cookie 同步和失效可恢复 |
-| 发布 | 写明作者版本、测过的 APP 构建、服务域名、媒介、认证方式和已知限制 |
+| 导入与更新 | 文件/URL/粘贴导入；重复导入同 `bookSourceUrl` 保留启用状态；导出再导入字段无损且**不含任何凭据** |
+| 搜索与发现 | 中文关键词、空结果、翻页至末页停止；`exploreUrl` 分类与 Sigma 筛选控件切换及 `infoMap` 持久化 |
+| 详情与目录 | 封面（含 `coverDecodeJs`）、简介、多页目录（`nextTocUrl`）、倒序反转（`-`）、卷标题（`isVolume`）与 `preUpdateJs` |
+| 五类媒介 | 小说正文/分页/净化/插图；漫画排序/缩放/`imageDecode`；有声书播放/拖动/后台播放；文件下载（类型 3）`downloadUrls`；短剧首末集/切集/Range/HLS |
+| 登录与会话 | `loginUi` 控件交互/长按/600ms 防抖/重新加载、`loginCheckJs`、纯网页登录、`variableComment`、原生验证码；`omnireadLogin` 与 v2 `auth` 的 200/204/401/403/429/超时与并发取消；v2 `management` 临时网页隔离 |
+| 评论与社区 | `ruleReview` 正文首屏不阻塞 + 段号对齐 + `-1` 本章说 + 回复；旧版 `showBrowser` 弹层关闭释放；v2 小说/漫画弹幕/有声书时间点与 `409` 版本隔离 |
 
-静态检查不能验收真实服务器、证书、CDN、播放器格式或网络稳定性。作者应在实际 iPhone 上跑完受影响项目后再分发。
+## 4. 常见问题排查对照表
 
-## 4. 常见问题
+| 现象 | 适用路线 | 排查顺序 |
+| --- | --- | --- |
+| 能导入但搜索无结果 | Legado | 检查 `searchUrl` 返回体与编码；确认 `bookList` 命中节点列表，且 `name`/`bookUrl` 相对每个节点求值 |
+| `header` 不生效或报类型错误 | Legado | 顶层 `header` 必须是 **JSON 对象字符串**或返回 JSON 字符串的脚本，不能直接写嵌套 JSON 对象 |
+| 漫画/音频内容解析为空 | Legado | 核对 `bookSourceType`；JSONPath 选中对象数组时不会自动保留字段，需改用 `@js:JSON.stringify(result.pages)` |
+| 媒体图片/音视频返回 401/403 | 通用 | 媒体资源仅保留 6 个白名单头（`Accept`/`Accept-Language`/`Origin`/`Range`/`Referer`/`User-Agent`），绝不转发 `Cookie`/`Authorization`；请使用独立短期签名 URL |
+| 加密解密结果乱码 | Legado | 切勿使用 `java.aesEncodeToString` 加密（它按 Legado 历史行为执行的是**解密**）；请改用 `java.createSymmetricCrypto(...).encryptBase64(...)` |
+| 章节正文混入下一章内容 | Legado | 检查 `nextContentUrl` 是否误指向下一章地址；同章分页仅应指向当前章节后续分页 |
+| `loginUi` 未显示或提交报错 | Legado | 确认未与 `omnireadLogin` 混用；确认 `loginUi` 是合法 RowUi JSON 数组或返回数组的 JS；确认 `loginUrl` 中定义了 `function login()` |
+| `bookSourceType: 3` 提示缺少目录 | Legado | 类型 3 为直链下载源，必须在 `ruleBookInfo` 中提供非空 `downloadUrls` |
+| 脚本报 `暂不支持 java.xxx` 或上下文错误 | Legado | 对照 [Legado 引擎全参考](rules.md#7-明确不支持空操作与已知陷阱) 检查拼写（如 `webViewGetOverrideUrl`），并确认未在 URL 脚本中调用 `java.getString` |
+| OpenAPI v2 导入被拒绝 | OpenAPI v2 | 检查顶层是否混入了 v1 规则键；检查 `apiBaseUrl` 是否以 `/` 结尾且与 `bookSourceUrl` 同源；检查所有 `providers[].mediaTypes` 并集是否恰好等于顶层 `mediaTypes` |
+| OpenAPI v2 评论报 `409` | OpenAPI v2 | `CONTENT_VERSION_MISMATCH` 表示章节内容版本已更新，客户端会刷新正文后按新 `contentVersion` 重新请求位置评论 |
+| OpenAPI v2 `management` 登录了网页但 API 仍 401 | OpenAPI v2 | 预期行为：`management` 采用独立非持久化网页会话，不共享 API Token，请在 App 登录表单完成 API 认证 |
+| 真机连不上本地演示服务 | 通用 | 手机上的 `127.0.0.1` 是手机自身；请改用局域网 IP（匿名源）或设备信任的 HTTPS 反向代理（登录源与 v2 真机） |
 
-| 现象 | 排查顺序 |
-| --- | --- |
-| 能导入但没有结果 | 检查 searchUrl 返回体；bookList 是否选到列表；name/bookUrl 是否相对每个书籍节点求值 |
-| header 不生效 | 顶层必须是 JSON 字符串；资源 headers 仅有白名单；后续页面 URL 不通用支持请求选项 |
-| 详情正常但无目录 | 检查 tocUrl；ruleBookInfo.init 是否改变根；chapterList/name/url 是否匹配 |
-| 漫画/音频内容为空 | bookSourceType / omnireadMediaType 是否正确；JSONPath 是否选中了对象而非字符串；改用 JSON.stringify 序列化资源对象 |
-| 章节内容混入下一章 | nextContentUrl 误指向下一章，应删除并由目录控制 |
-| 登录字段没有出现 | 旧 loginUi 不通用；确认 omnireadLogin 拼写、版本及 APP 是否包含本次实现 |
-| 登录请求失败 | HTTPS 证书、同源端口、无重定向、POST JSON、HTTP 200 响应字段与字节上限 |
-| 登录后媒体 401 | 媒体不附加原生令牌；服务器应返回独立可访问资源/签名 URL |
-| 升级书源后要求重登 | 影响执行的字段指纹改变，是预期凭据隔离行为 |
-| 开启网页登录却无法用 token | Cookie 和原生 Bearer 是两种不同模式，选择一种 |
-| 无“不兼容”警告却仍失败 | 特征扫描只捕获部分未支持方法，不能证明脚本可执行或站点在线 |
+> 遇到难以定位的规则或脚本报错？将书源 JSON、报错阶段与抓包样本贴给 [AI 写源工作台 · 排错修复提示词](ai-studio.md)，可快速定位根因并生成最小修复补丁。
 
-## 5. 发布包建议
+## 5. 发布交付建议
 
-- `source.json`：通过检查的正式配置，替换所有占位地址。
-- `README.md`：作者、服务说明、内容范围、导入方式、登录方式、APP 支持版本。
-- `CHANGELOG.md`：版本、日期、变更、是否需重登/重新导入。
-- 自有或脱敏 fixtures 与回归步骤，不附实际用户凭据、私有正文或个人 Cookie。
+对外发布正式书源或自建服务接入包时，建议附带：
 
-普通更新通过原 URL 提供最新 JSON，让用户重新导入。v1 没有通用自动更新周期、更新签名或最小 APP 版本执行器，不能仅增加一个字段便宣称这些能力已启用。
+- **`source.json`**：通过 Schema 与 `booksource-check` 校验的正式配置，已替换所有 `.invalid` 占位域名，且不含任何个人凭据或 Cookie。
+- **`README.md`**：说明接入路线（Legado / OpenAPI v2）、支持媒介、登录方式、服务域名与作者维护渠道。
+- **`CHANGELOG.md`**：记录版本号、日期、规则改动以及是否需要用户重新登录。
