@@ -85,6 +85,20 @@ COMMON += [
     'demo/assets/README.md',
     'demo/assets/demo.mp4',
 ]
+COMMON += ['public-demo.md']
+COMMON += [
+    'public-demo/' + name
+    for name in [
+        'source.json',
+        'catalog-1.json',
+        'catalog-2.json',
+        'book.json',
+        'chapters.json',
+        'chapter-1.json',
+        'chapter-2.json',
+        'yun-jian-xiao-ji.txt',
+    ]
+]
 NAS = ['nas.md'] + ['nas-webdav/' + name for name in NAS_FILES]
 
 START_HERE = """# 云书阁开放平台 · 独立开发者资料包

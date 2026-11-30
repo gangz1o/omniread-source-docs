@@ -91,6 +91,12 @@ const NAV_GROUPS = [
         title: 'NAS / WebDAV 接入',
         description: '原生 WebDAV 客户端与自建 WebDAV → TXT 书源桥接服务部署指南。',
       },
+      {
+        route: 'public-demo',
+        file: 'public-demo',
+        title: '公开示例书库',
+        description: '直接导入原创短篇《云间小记》，验证在线阅读与同内容 TXT 本地导入。',
+      },
     ],
   },
 ];
@@ -591,7 +597,7 @@ function rewriteHref(rawHref) {
   }
   href = href.replace(/^README\.md(#.*)?$/, 'index.html$1');
   href = href.replace(
-    /^(ai-studio|rules|media|authentication|comments|openapi-next|server|validation|nas)\.md(#.*)?$/,
+    /^(ai-studio|rules|media|authentication|comments|openapi-next|server|validation|nas|public-demo)\.md(#.*)?$/,
     '$1.html$2'
   );
   return href;
@@ -806,7 +812,7 @@ function buildDownloadsPage() {
 </section>
 
 <h2 id="v1-examples">v1 / Legado 书源示例<a class="anchor" href="#v1-examples" aria-label="链接到此节">#</a></h2>
-<p>以下 6 份配置可直接参考或导入联调；将占位域名 <code>demo.omniread.invalid</code> 替换为你的真实服务地址即可使用。</p>
+<p>无需部署即可体验 <a href="public-demo.html">公开示例书库（《云间小记》）</a> · <a href="public-demo/source.json" download>直接下载公开示例 source.json</a>。以下 6 份开发模板可将占位域名 <code>demo.omniread.invalid</code> 替换为你的真实服务地址后联调。</p>
 <div class="example-grid">
   ${V1_EXAMPLES.map(
     (item, idx) =>
@@ -954,6 +960,7 @@ const isCleanAssetPath = (src) => {
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist', { recursive: true });
 cpSync('assets', 'dist/assets', { recursive: true, filter: isCleanAssetPath });
+cpSync('content/public-demo', 'dist/public-demo', { recursive: true, filter: isCleanAssetPath });
 cpSync('content/examples', 'dist/examples', { recursive: true, filter: isCleanAssetPath });
 cpSync('content/source.schema.json', 'dist/source.schema.json');
 cpSync('content/next', 'dist/next', { recursive: true, filter: isCleanAssetPath });

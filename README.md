@@ -4,14 +4,14 @@
 
 ## 站点结构
 
-侧边栏按 4 组组织，共生成 11 篇文档页与 1 份 `404.html`：
+侧边栏按 4 组组织，共生成 12 篇文档页与 1 份 `404.html`：
 
 | 分组 | 路由 | 内容 |
 | --- | --- | --- |
 | **概览** | `index.html`、`ai-studio.html` | 双轨平台概览（Hero + 路线对照）、AI 写源提示词工作台 |
 | **Legado 兼容引擎** | `rules.html`、`media.html`、`authentication.html`、`comments.html` | 规则引擎与 JS 桥接全参考、多媒介（0–4）、动态 `loginUi` / 登录与段评 |
 | **OpenAPI v2 协议** | `openapi-next.html`、`server.html` | OpenAPI v2 声明式固定 JSON 协议、自建服务与本地联调 |
-| **工具与部署** | `downloads.html`、`validation.html`、`nas.html` | 交互式 JSON 浏览器 + 浏览器书源快速体检器 + 资料包下载、校验发布、NAS / WebDAV 接入 |
+| **工具与部署** | `downloads.html`、`validation.html`、`nas.html`、`public-demo.html` | 交互式 JSON 浏览器 + 浏览器书源快速体检器 + 资料包下载、校验发布、NAS / WebDAV 接入、公开示例书库 |
 
 核心交互特性：
 - 浅色 / 深色 / 自动主题切换（`localStorage` 持久化，零闪烁加载，自动同步浅深色 App 图标）
@@ -53,7 +53,11 @@ python3 scripts/sync-spec.py check /absolute/path/to/OmniRead
 
 同步范围始终排除内部维护文档 `implementation.md`；`content/nas.md` 与 `content/nas-webdav/` 由文档站独立维护。`scripts/package-kits.py` 仅从显式白名单打包公开资料，绝不打包 `.env` 或 `secrets/`。
 
+## 公开静态示例书库
+
+`content/public-demo.md` 与 `content/public-demo/` 提供公开原创小说示例、可直接导入的配置和同内容 TXT；构建复制到 `dist/public-demo/`。修改后运行构建、链接检查及 `python3 scripts/check-public-demo.py`。
+
 ## 公网部署
 
-- 文档地址：`https://gangz1o.github.io/omniread-source-docs/`
+- 文档地址：`https://openapi.omniread.org/`（原 `https://gangz1o.github.io/omniread-source-docs/` 自动跳转）
 - 发布分支：`codex/docs-site`（由 `.github/workflows/pages.yml` 自动构建、执行 `npm run check` 与全部 Python 单元测试后发布至 GitHub Pages）

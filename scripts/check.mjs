@@ -15,6 +15,7 @@ const EXPECTED_PAGES = [
   'media.html',
   'nas.html',
   'openapi-next.html',
+  'public-demo.html',
   'rules.html',
   'server.html',
   'validation.html',
@@ -138,3 +139,4 @@ assert.equal(zipResult, 'zip-ok', 'ZIP verification failed');
 console.log(
   `Checked ${actualPages.length} pages, ${links} local links/anchors, ${searchEntries.length} search index entries, ${jsonFiles.length} JSON files, and 2 ZIP kits.`
 );
+execFileSync('python3', ['scripts/check-public-demo.py'], { stdio: 'inherit' });
