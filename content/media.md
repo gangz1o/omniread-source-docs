@@ -12,7 +12,7 @@
 | `1` | 有声书 | `ruleContent.content` | 最多 8 个候选音频 URL（原始串 ≤ 64 KiB） | 音频直链、`url,{headers}` 或 JSON 资源对象 |
 | `2` | 漫画 | `ruleContent.content` | 最多 2,000 张图片（原始串 ≤ 4 MiB） | 换行 URL、`<img>` HTML 或 JSON 数组 |
 | `3` | 文件 / 整书直链下载 | `ruleBookInfo.downloadUrls` | 直接跳过目录阶段 | 整书或分卷文件下载地址列表 |
-| `4` | 短剧 / 视频 | `ruleContent.content` | 最多 8 个候选视频 URL（原始串 ≤ 64 KiB） | MP4/HLS 直链、`<video>`/`<source>` 或 JSON 对象 |
+| `4` | 短剧 / 视频 | `ruleContent.content` | 最多 8 个候选视频 URL（普通串 ≤ 64 KiB；内联 HLS `data:` URI ≤ 512 KiB） | MP4/HLS 直链、内联 `#EXTM3U` `data:` URI、`<video>`/`<source>` 或 JSON 对象 |
 
 ### 1.1 小说（`bookSourceType: 0`）
 
@@ -83,7 +83,9 @@
 ```
 
 - 搜索结果对应一部剧，目录一项对应一集，`ruleContent.content` 返回单集视频资源（支持 JSON 键 `video`、`videoUrl`、`playUrl`、`playbackUrl`、`hls`、`m3u8`、`mp4`、`link`、`url`、`src`，或 `<video>`/`<source>` HTML 片段）。
-- 每集最多提取 **8** 个候选资源（原始字符串上限 **64 KiB**）。推荐输出 H.264/AAC MP4（服务端开启字节 `Range`）或标准 HLS（`.m3u8` 清单与分片均可直接访问）。
+- 每集最多提取 **8** 个候选资源（普通原始字符串上限 **64 KiB**）。推荐输出 H.264/AAC MP4（服务端开启字节 `Range`）或标准 HLS（`.m3u8` 清单与分片均可直接访问）。
+- **内联 HLS 播放列表（`data:` URI）**：针对脚本在本地拼装 `.m3u8` 清单的视频源，支持 `data:/stream.m3u8?;base64,...` 或 `data:application/vnd.apple.mpegurl;base64,...`（URI 上限 **512 KiB**、解码后 ≤ **384 KiB**）。清单必须以 `#EXTM3U` 开头，且内部每一行分片地址与 `URI="..."` 密钥/子清单属性都必须是无嵌入式凭据的绝对 `http://` 或 `https://` URL（拒绝 `file://` 与相对路径）。
+- **直链章节短路（`@js:baseUrl`）**：对视频或有声书章节，若 `ruleContent.content` 仅为 `@js:baseUrl`（或 `<js>baseUrl</js>` / `return baseUrl`）且未配置 `webJs`、`sourceRegex`、`nextContentUrl`、`replaceRegex`、`subContent`、`title`，引擎会直接把 `chapter.url` 作为媒体直链返回，不再将其当网页文本下载。
 - `ruleContent.subContent` 若为绝对 URL，引擎会拉取并保存到 `chapter.variables["danmaku"]`。
 
 ## 2. 加密封面与图片解密（`coverDecodeJs` / `imageDecode`）
@@ -128,17 +130,24 @@ bytes.slice(16);
 
 ## 4. 聚合规则源的运行期媒介切换
 
-对于单份自定义聚合书源（通过 `loginUi` 或 `exploreUrl` 切换当前发现模式），引擎会自动从 `source.getVariable()` 的 JSON 对象中读取以下任一键，动态判断当前内容媒介：
+对于单份自定义聚合书源（例如 `bookSourceType: 0` 但同时提供漫画、小说、有声、视频/短剧），引擎按以下优先级识别与联动多媒介：
 
-- `discover_mode`、`mode`、`tab`、`media`、`find_tab`、`发现页类型`、`模式`、`aggKind`
+1. **规则动态 `book.type` / `book.isVideo`**：在 `ruleBookInfo`、`ruleToc` 等脚本中动态写入 `book.isVideo = true` 或媒介位掩码 `book.type`（`8` 小说、`32`/`1` 有声书、`64`/`2` 漫画、`4` 短剧/视频）时，单本书直接按该媒介打开，不受源级默认 `bookSourceType` 限制。
+2. **`exploreUrl` 多媒介 `select` / `toggle` 控件**：若 `exploreUrl` 中存在 `select` 或 `toggle` 控件且其有效选项（忽略 `"全部"`）全部对应已知媒介并覆盖 **≥ 2 种**媒介（如 `["漫画", "小说", "视频", "短剧"]`），云书阁会自动：
+   - 在单源发现页顶部媒介下拉框中列出全部支持的媒介，切换时自动更新 `infoMap` 并刷新分类与列表；
+   - 在聚合发现页多频道和关键词搜索媒介筛选中纳入该书源，后台多频道拉取使用隔离的临时 `infoMap` 覆盖，不会串改用户持久化筛选值；
+   - 在混合搜索结果中，若条目首标签（`kind`）对应媒介名称，自动按首标签区分单条结果媒介。
+3. **`infoMap` 与 `source.getVariable()` 媒介键**：
+   - `infoMap` 识别键：`类型`、`模式`、`频道`、`discover_mode`、`mode`、`tab`、`media`、`find_tab`、`type`、`aggKind`；
+   - `source.getVariable()` JSON 对象识别键：`discover_mode`、`mode`、`tab`、`media`、`find_tab`、`发现页类型`、`模式`、`aggKind`。
 
-> 新建多媒介自建服务建议优先采用 [OpenAPI v2](openapi-next.md) 的静态 `mediaTypes` + `providers` + `ContentRef` 模型，避免单源切换模式影响历史书架条目的媒介归属。
+> 新建多媒介自建服务仍建议优先采用 [OpenAPI v2](openapi-next.md) 的静态 `mediaTypes` + `providers` + `ContentRef` 模型，避免单源切换模式影响历史书架条目的媒介归属。
 
 ## 5. 通用资源安全策略与请求头白名单
 
 所有封面、漫画图、音频、视频和直链下载地址均受统一的资源加载安全边界约束：
 
-- **协议限制**：仅允许 `http://` 与 `https://`（支持相对路径，以当前章节响应地址为基准）；拒绝 `file:`、`javascript:` 以及带嵌入式用户名/密码的 URL。
+- **协议限制**：仅允许 `http://` 与 `https://`（支持相对路径，以当前章节响应地址为基准）；拒绝 `file:`、`javascript:` 以及带嵌入式用户名/密码的 URL。**唯一受控例外**为视频正文的内联 HLS 播放列表（`data:/stream.m3u8?;base64,...` / `data:application/vnd.apple.mpegurl;base64,...`），其解码后清单内所有分片与密钥 `URI="..."` 仍强制校验为无凭据的绝对 `http(s)://` 地址。
 - **请求头白名单（严格 6 项）**：逐资源 `headers` 仅保留以下 6 个请求头，其余自定义认证头（包括 **`Cookie`** 与 **`Authorization`**）会被剥离，防止将主站凭据泄露给第三方 CDN：
   1. `Accept`
   2. `Accept-Language`
@@ -160,5 +169,5 @@ bytes.slice(16);
 | 单章正文分页（`nextContentUrl`） | 64 页 | 达到上限或遇到下一章地址即停止 |
 | 单章小说内嵌插图 | 32 张 | 截取上限内图片 |
 | 单章漫画图片 | 2,000 张（原始串 4 MiB，嵌套 6 层） | 截取上限内图片 |
-| 单章音频 / 单集视频候选 | 8 个（原始串 64 KiB，嵌套 6 层） | 截取上限内候选 |
+| 单章音频 / 单集视频候选 | 8 个（普通串 64 KiB，嵌套 6 层；视频内联 HLS URI 512 KiB / 解码 384 KiB） | 截取上限内候选或拒收超限内联清单 |
 | 解密后图片（`coverDecodeJs` / `imageDecode`） | 40 MiB | 拒绝解码 |

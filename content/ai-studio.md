@@ -99,7 +99,7 @@
 - Packages.*（含全局别名 org/javax/android/cn/com 及 JavaImporter/importClass/importPackage）：java.lang、java.net、java.util(.zip)、java.io（仅内存/字节流，无 File 构造器）、java.nio.charset、java.text.SimpleDateFormat、java.security、javax.crypto、org.jsoup.Jsoup、org.json、android.util.Base64、cn.hutool.core.*、cn.hutool.crypto.*、com.google.gson.Gson。
 
 五、轨道 A：交互控件、多媒介与扩展字段
-- 媒介类型 bookSourceType：0=小说（含正文插图）、1=有声书、2=漫画、3=文件直链下载（ruleBookInfo.downloadUrls 必填且跳过目录）、4=短剧/视频（v1 亦可用 0 + omnireadMediaType:"video"）。
+- 媒介类型 bookSourceType：0=小说（含正文插图）、1=有声书、2=漫画、3=文件直链下载（ruleBookInfo.downloadUrls 必填且跳过目录）、4=短剧/视频（v1 亦可用 0 + omnireadMediaType:"video"）；聚合多媒介源可在 exploreUrl 用 select/toggle 切换媒介（联动发现页顶部分类与 infoMap），并可在规则中动态写 book.type（8/32/64/4）或 book.isVideo；视频正文除 MP4/HLS 直链外支持经校验的内联 HLS data:/stream.m3u8?;base64,...（URI ≤512 KiB、解码 ≤384 KiB，内部链接须全为绝对 http(s)://），纯 @js:baseUrl 音视频章节自动直连短路。
 - 交互登录：loginUi（6 类控件：text/password/select/toggle/button/label + FlexChildStyle）、loginUrl（JS 定义 function login() 或纯网页 http(s) URL）、loginCheckJs（每次请求后自动执行）、variableComment（原生源变量密码框）。
 - 发现动态控件：exploreUrl 可返回 JSON 数组混合 url 分类与 text/toggle/select/button 控件，联动 infoMap 与 java.refreshExplore()。
 - 图片与付费与目录：coverDecodeJs / ruleContent.imageDecode（接收 byte[] 为 result、URL 为 src，输出 ≤40 MiB）、ruleContent.payAction（用户点击确认后执行，绝不自动触发）、ruleToc.isVolume（不可点击卷标题）/ isVip / isPay / updateTime / formatJs / preUpdateJs、ruleReview（原生段评/章评）。
@@ -252,7 +252,7 @@
 - exploreUrl 可使用 @js: / <js> 动态返回 JSON 数组，同时包含 "type": "url" 的分类条目和交互式控件（"type": "text" | "toggle" | "select" | "button"）。
 - 控件字段：title（同时作为 infoMap 键名）、type、viewName、chars、default、action、style。
 - 状态持久化：读写全局 infoMap（如 infoMap.get("sort")、infoMap.put("sort", val)、infoMap.save()），在筛选值改变后调用 java.refreshExplore() 触发云书阁重新计算发现分类与列表。
-- 若书源支持多媒介切换，可按云书阁约定在源变量 JSON 中维护 mode / media / tab 等键。
+- 若书源支持多媒介切换，可在 exploreUrl 中声明覆盖 ≥2 种媒介的 select / toggle 控件（如 chars: ["漫画","小说","视频","短剧"]）并写入 infoMap（识别键：类型/模式/频道/discover_mode/mode/tab/media/find_tab/type/aggKind），或按约定维护 sourceVariable JSON，并在 ruleToc/ruleBookInfo 中按条目动态设置 book.type（8 小说 / 32 有声 / 64 漫画 / 4 视频）或 book.isVideo。
 
 【禁止事项】
 1. 严禁把 omnireadLogin 与 loginUrl / loginUi / loginCheckJs 同时写入同一书源（导入会直接被拒）。

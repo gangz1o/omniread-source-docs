@@ -364,7 +364,7 @@ URL 请求引擎（`AnalyzeUrl`）统一作用于**搜索、发现、详情、�
 | `button` | 顶部筛选栏操作胶囊；点击或长按执行 `action`（URL 打开浏览器，JS 注入 `infoMap` 与 `isLongClick`） |
 | `text` | 筛选栏下方原生文本输入框，输入防抖 **600 ms** 后执行 `action` |
 
-控件状态自动持久化在 `infoMap`（`cache` 键 `infoMap_<sourceKey>`）。当 `infoMap` 或 `sourceVariable` 变更，或脚本调用 `java.refreshExplore()` 时，发现页自动刷新分类与列表。
+控件状态自动持久化在 `infoMap`（`cache` 键 `infoMap_<sourceKey>`）。当 `infoMap` 或 `sourceVariable` 变更，或脚本调用 `java.refreshExplore()` 时，发现页自动刷新分类与列表。若 `select` / `toggle` 控件的选项覆盖 2 种及以上媒介（如 `["漫画", "小说", "视频", "短剧"]`），云书阁会自动将其接入发现页顶部分类下拉框、聚合发现多频道与关键词媒介筛选，并在规则运行期尊重动态写入的 `book.type`（`8`/`32`/`64`/`4`）与 `infoMap` 媒介状态（详见 [多媒介内容格式与资源规范](media.md#4-聚合规则源的运行期媒介切换)）。
 
 ## 7. 明确不支持、空操作与已知陷阱
 
@@ -377,7 +377,7 @@ URL 请求引擎（`AnalyzeUrl`）统一作用于**搜索、发现、详情、�
 | **未实现 Java/Android 包** | `okhttp3.*`、`new java.io.File(...)`、`HttpURLConnection`、`android.graphics.Bitmap`/`Canvas`、`javax.net.ssl.*`、`java.util.regex.Pattern`、`java.math.BigInteger`、`cn.hutool.http.*`、`org.bouncycastle.*` | 改用 `java.ajax`/`connect`/`post`、`java.getFile(path)`、原生 JS `RegExp` 与内置加密工厂 |
 | **未支持加密/压缩算法** | SM2 / SM3 / SM4、RC4、Blowfish、ChaCha20、DSA、Ed25519、RSA-PSS、私钥 OAEP 加密；加密 ZIP 条目及非 Store/Deflate 压缩法 | 服务端转换为标准 AES/RSA/ECDSA 或在纯 JS 中自行实现 |
 | **历史接口命名陷阱** | `java.aesEncodeToString(...)` | **实际执行解密而非加密**（保留历史接口语义）；加密请务必改用 `java.createSymmetricCrypto(...).encryptBase64(...)` |
-| **禁止非标准 Scheme** | 第三方客户端自定义 Scheme（非 `http:`/`https:` 协议）、`file:`、`javascript:` | 云书阁不响应第三方自定义 Scheme；所有浏览器、WebView、登录和媒体链接均强制 `http://` 或 `https://` |
+| **禁止非标准 Scheme** | 第三方客户端自定义 Scheme（非 `http:`/`https:` 协议）、`file:`、`javascript:` | 云书阁不响应第三方自定义 Scheme；所有浏览器、WebView、登录和媒体链接均强制 `http://` 或 `https://`（仅视频正文允许经校验的 `#EXTM3U` 内联 HLS `data:` 播放列表，且清单内部所有分片/密钥 URI 仍强制为绝对 `http(s)://`） |
 | **静默空操作 / 常量桩** | 非登录/评论上下文中的 `openUrl` / `showBrowser` / `startBrowser` / `openVideoPlayer` / `showPhoto` / `searchBook` / `addBook` / `clearTtsCache`；`refreshBookInfo`/`Toc`/`Content`；`getReadBookConfig`（`"{}"`）/ `getThemeMode`（`"0"`）；`book.setReverseToc` / `setUseReplaceRule` 等 | 不会抛错但返回 `null` / 常量，不产生 UI 或全局状态副作用 |
 | **不支持的评论扩展** | 独立 `mainJs` / `getReviewSummary` / `getReviewDetail` / `getReviewReplies` 顶层评论脚本引擎，以及第三方非标准 `dp:` / `pclick` / 强制气泡 | 使用标准 `ruleReview` 或 OpenAPI v2 `community`；详见 [评论与段评兼容](comments.md) |
 
